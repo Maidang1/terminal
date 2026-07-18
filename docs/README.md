@@ -10,6 +10,26 @@
 - [V1 Implementation Plan](plans/v1-implementation.md) sequences delivery and
   names the evidence required at each gate.
 
+## Delivery Evidence
+
+- [Milestone 0 Baseline](baselines/milestone-0.md) records the imported Ghostty
+  release, reproducible commands, observed toolchain results, and remaining
+  baseline gates.
+- [Milestone 1 Context Core](baselines/milestone-1.md) records the semantic
+  command, bounded content, privacy, UI, and Context-off/on performance evidence.
+- [Milestone 2 Local Context Broker](baselines/milestone-2.md) records the typed
+  XPC boundary, local peer rejection matrix, authority cleanup, quotas, and
+  ad-hoc-only build limitations.
+- [Milestone 3 Codex Read Path](baselines/milestone-3.md) records the Swift MCP
+  adapter, Codex plugin lifecycle, bounded waits, explicit Attachments, clean
+  Codex CLI smoke, and local-only limitations.
+- [Milestone 4 Safe UI Requests](baselines/milestone-4.md) records exact action
+  schemas, broker-owned admission and deadlines, non-modal approval, restricted
+  Ghostty mutations, and action race evidence.
+- [Milestone 5 Release And Dogfood Gate](baselines/milestone-5.md) records final
+  verification, stable-tag availability, clean-user checks, and the required
+  ten-working-day daily-use log. It remains in progress.
+
 ## Accepted Architecture Decisions
 
 - [ADR 0001](adr/0001-fork-ghostty-and-track-stable-releases.md): fork Ghostty
@@ -22,4 +42,3 @@
   live, ephemeral, and capability-scoped.
 - [ADR 0005](adr/0005-prevent-agent-command-and-input-injection.md): prevent
   agent command and input injection.
-

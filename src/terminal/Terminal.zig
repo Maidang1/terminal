@@ -31,6 +31,7 @@ const pagepkg = @import("page.zig");
 const style = @import("style.zig");
 const Screen = @import("Screen.zig");
 const ScreenSet = @import("ScreenSet.zig");
+const SemanticCommands = @import("SemanticCommands.zig");
 const Page = pagepkg.Page;
 const Cell = pagepkg.Cell;
 const Row = pagepkg.Row;
@@ -42,6 +43,10 @@ const TABSTOP_INTERVAL = 8;
 
 /// The set of screens behind this terminal (e.g. primary vs alternate).
 screens: ScreenSet,
+
+/// Optional OSC 133 command boundaries for on-demand semantic consumers.
+/// Disabled by default so normal terminal ingestion retains its baseline cost.
+semantic_commands: SemanticCommands = .{},
 
 /// Whether we're currently writing to the status line (DECSASD and DECSSDT).
 /// We don't support a status line currently so we just black hole this
@@ -252,6 +257,7 @@ pub fn init(
 
 pub fn deinit(self: *Terminal, alloc: Allocator) void {
     self.tabstops.deinit(alloc);
+    self.semantic_commands.deinit(alloc, &self.screens);
     self.screens.deinit(alloc);
     self.pwd.deinit(alloc);
     self.* = undefined;
@@ -273,6 +279,35 @@ pub fn vtHandler(self: *Terminal) ReadonlyHandler {
 /// The general allocator we should use for this terminal.
 fn gpa(self: *Terminal) Allocator {
     return self.screens.active.alloc;
+}
+
+pub fn setSemanticCommandTrackingEnabled(self: *Terminal, enabled: bool) void {
+    self.semantic_commands.setEnabled(enabled, &self.screens);
+}
+
+pub fn semanticCommandStart(self: *Terminal) Allocator.Error!?SemanticCommands.Info {
+    return self.semantic_commands.start(self.gpa(), &self.screens);
+}
+
+pub fn semanticCommandFinish(self: *Terminal) Allocator.Error!?SemanticCommands.Info {
+    return self.semantic_commands.finish(&self.screens);
+}
+
+pub fn semanticCommandChanged(self: *Terminal) void {
+    self.semantic_commands.changed(&self.screens);
+}
+
+pub fn semanticCommandInfo(self: *const Terminal, id: u64) ?SemanticCommands.Info {
+    return self.semantic_commands.info(id);
+}
+
+pub fn semanticCommandOutput(
+    self: *Terminal,
+    alloc: Allocator,
+    id: u64,
+    max_bytes: usize,
+) Allocator.Error!SemanticCommands.Output {
+    return self.semantic_commands.output(alloc, &self.screens, id, max_bytes);
 }
 
 /// Print UTF-8 encoded string to the terminal.
@@ -3070,6 +3105,8 @@ pub fn plainStringUnwrapped(self: *Terminal, alloc: Allocator) ![]const u8 {
 /// this will reuse the existing memory. In the latter case, memory may
 /// be wasted (since its unused) but it isn't leaked.
 pub fn fullReset(self: *Terminal) void {
+    self.semantic_commands.clear(&self.screens);
+
     // Ensure we're back on primary screen
     self.screens.switchTo(.primary);
     self.screens.remove(

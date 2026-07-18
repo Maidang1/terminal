@@ -757,6 +757,7 @@ pub const Application = extern struct {
             .toggle_split_zoom => return Action.toggleSplitZoom(target),
             .show_on_screen_keyboard => return Action.showOnScreenKeyboard(target),
             .command_finished => return Action.commandFinished(target, value),
+            .command_started => return false,
             .readonly => return Action.setReadonly(target, value),
 
             .start_search => Action.startSearch(target, value),

@@ -343,6 +343,9 @@ pub const Action = union(Key) {
     /// otherwise the terminal-set title.
     copy_title_to_clipboard,
 
+    /// An OSC 133 command with a tracked semantic boundary has started.
+    command_started: CommandStarted,
+
     /// Sync with: ghostty_action_tag_e
     pub const Key = enum(c_int) {
         quit,
@@ -410,6 +413,7 @@ pub const Action = union(Key) {
         search_selected,
         readonly,
         copy_title_to_clipboard,
+        command_started,
 
         test "ghostty.h Action.Key" {
             try lib.checkGhosttyHEnum(Key, "GHOSTTY_ACTION_");
@@ -942,17 +946,40 @@ pub const CloseTabMode = enum(c_int) {
 pub const CommandFinished = struct {
     exit_code: ?u8,
     duration: configpkg.Config.Duration,
+    semantic_id: ?u64 = null,
 
     /// sync with ghostty_action_command_finished_s in ghostty.h
     pub const C = extern struct {
         exit_code: i16,
         duration: u64,
+        semantic_id: u64,
     };
 
     pub fn cval(self: CommandFinished) C {
         return .{
             .exit_code = self.exit_code orelse -1,
             .duration = self.duration.duration,
+            .semantic_id = self.semantic_id orelse 0,
+        };
+    }
+};
+
+pub const CommandStarted = struct {
+    semantic_id: u64,
+    command: ?[]const u8,
+
+    /// sync with ghostty_action_command_started_s in ghostty.h
+    pub const C = extern struct {
+        semantic_id: u64,
+        command: ?[*]const u8,
+        command_len: usize,
+    };
+
+    pub fn cval(self: CommandStarted) C {
+        return .{
+            .semantic_id = self.semantic_id,
+            .command = if (self.command) |value| value.ptr else null,
+            .command_len = if (self.command) |value| value.len else 0,
         };
     }
 };

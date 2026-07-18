@@ -1,0 +1,32 @@
+{
+  "name": "terminal-context",
+  "version": "0.1.0",
+  "description": "Read explicitly shared context from local terminal panes without changing Codex development behavior.",
+  "author": {
+    "name": "Terminal Context contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "terminal",
+    "codex",
+    "mcp",
+    "developer-tools",
+    "local-context"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Terminal Context",
+    "shortDescription": "Read shared local terminal context",
+    "longDescription": "Lets Codex discover panes in the current terminal instance and read only the command output or attachments that the terminal has explicitly authorized for this session.",
+    "developerName": "Terminal Context contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Show the current status of my terminal panes",
+      "Read the latest shared command output in this repository"
+    ]
+  }
+}

@@ -1303,6 +1303,39 @@ pub const CAPI = struct {
         }
     };
 
+    const SemanticCommandState = enum(c_int) {
+        running,
+        completed,
+    };
+
+    const SemanticCommandStatus = enum(c_int) {
+        ok,
+        not_found,
+        expired,
+        invalid_limit,
+        unavailable,
+    };
+
+    const SemanticCommandInfo = extern struct {
+        semantic_id: u64,
+        state: SemanticCommandState,
+        revision: u64,
+        available: bool,
+    };
+
+    const SemanticCommandOutput = extern struct {
+        semantic_id: u64,
+        state: SemanticCommandState,
+        revision: u64,
+        text: ?[*:0]const u8,
+        text_len: usize,
+        truncated_before: bool,
+
+        fn deinit(self: *SemanticCommandOutput) void {
+            if (self.text) |ptr| global.alloc.free(ptr[0..self.text_len :0]);
+        }
+    };
+
     // ghostty_point_s
     const Point = extern struct {
         tag: Tag,
@@ -1598,6 +1631,10 @@ pub const CAPI = struct {
         return surface.core_surface.child_exited;
     }
 
+    export fn ghostty_surface_child_process_id(surface: *Surface) u32 {
+        return surface.core_surface.childProcessId();
+    }
+
     /// Returns true if the surface has a selection.
     export fn ghostty_surface_has_selection(surface: *Surface) bool {
         return surface.core_surface.hasSelection();
@@ -1676,6 +1713,81 @@ pub const CAPI = struct {
     }
 
     export fn ghostty_surface_free_text(ptr: *Text) void {
+        ptr.deinit();
+    }
+
+    export fn ghostty_surface_set_semantic_command_tracking(
+        surface: *Surface,
+        enabled: bool,
+    ) void {
+        const core_surface = &surface.core_surface;
+        core_surface.renderer_state.mutex.lock();
+        defer core_surface.renderer_state.mutex.unlock();
+        core_surface.renderer_state.terminal.setSemanticCommandTrackingEnabled(enabled);
+    }
+
+    export fn ghostty_surface_semantic_command_info(
+        surface: *Surface,
+        semantic_id: u64,
+        result: *SemanticCommandInfo,
+    ) SemanticCommandStatus {
+        const core_surface = &surface.core_surface;
+        core_surface.renderer_state.mutex.lock();
+        defer core_surface.renderer_state.mutex.unlock();
+
+        const info = core_surface.renderer_state.terminal.semanticCommandInfo(semantic_id) orelse
+            return .not_found;
+        result.* = .{
+            .semantic_id = info.id,
+            .state = @enumFromInt(@intFromEnum(info.state)),
+            .revision = info.revision,
+            .available = info.available,
+        };
+        return .ok;
+    }
+
+    export fn ghostty_surface_read_semantic_command(
+        surface: *Surface,
+        semantic_id: u64,
+        max_bytes: usize,
+        result: *SemanticCommandOutput,
+    ) SemanticCommandStatus {
+        const max_content_bytes = 1024 * 1024;
+        if (max_bytes == 0 or max_bytes > max_content_bytes) return .invalid_limit;
+
+        const core_surface = &surface.core_surface;
+        core_surface.renderer_state.mutex.lock();
+        defer core_surface.renderer_state.mutex.unlock();
+
+        const output = core_surface.renderer_state.terminal.semanticCommandOutput(
+            global.alloc,
+            semantic_id,
+            max_bytes,
+        ) catch |err| {
+            log.warn("error reading semantic command output err={}", .{err});
+            return .unavailable;
+        };
+
+        switch (output) {
+            .not_found => return .not_found,
+            .expired => return .expired,
+            .value => |value| {
+                result.* = .{
+                    .semantic_id = semantic_id,
+                    .state = @enumFromInt(@intFromEnum(value.state)),
+                    .revision = value.revision,
+                    .text = value.text.ptr,
+                    .text_len = value.text.len,
+                    .truncated_before = value.truncated_before,
+                };
+                return .ok;
+            },
+        }
+    }
+
+    export fn ghostty_surface_free_semantic_command_output(
+        ptr: *SemanticCommandOutput,
+    ) void {
         ptr.deinit();
     }
 

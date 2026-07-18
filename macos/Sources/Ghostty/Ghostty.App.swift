@@ -650,6 +650,9 @@ extension Ghostty {
             case GHOSTTY_ACTION_COMMAND_FINISHED:
                 commandFinished(app, target: target, v: action.action.command_finished)
 
+            case GHOSTTY_ACTION_COMMAND_STARTED:
+                commandStarted(app, target: target, v: action.action.command_started)
+
             case GHOSTTY_ACTION_PRESENT_TERMINAL:
                 return presentTerminal(app, target: target)
 
@@ -1422,6 +1425,16 @@ extension Ghostty {
                 guard let surface = target.target.surface else { return }
                 guard let surfaceView = self.surfaceView(from: surface) else { return }
 
+                MainActor.assumeIsolated {
+                    let exitStatus = v.exit_code >= 0 ? Int(v.exit_code) : nil
+                    (NSApplication.shared.delegate as? AppDelegate)?.terminalContext.commandFinished(
+                        surfaceView: surfaceView,
+                        semanticID: v.semantic_id == 0 ? nil : v.semantic_id,
+                        exitStatus: exitStatus,
+                        durationNanoseconds: v.duration
+                    )
+                }
+
                 // Determine if we even care about command finish notifications
                 guard let config = (NSApplication.shared.delegate as? AppDelegate)?.ghostty.config else { return }
                 switch config.notifyOnCommandFinish {
@@ -1482,6 +1495,34 @@ extension Ghostty {
 
             default:
                 assertionFailure()
+            }
+        }
+
+        private static func commandStarted(
+            _ app: ghostty_app_t,
+            target: ghostty_target_s,
+            v: ghostty_action_command_started_s
+        ) {
+            guard target.tag == GHOSTTY_TARGET_SURFACE,
+                  let surface = target.target.surface,
+                  let surfaceView = self.surfaceView(from: surface) else {
+                Ghostty.logger.warning("command started requires a surface target")
+                return
+            }
+
+            let command = v.command.flatMap { pointer in
+                String(
+                    bytes: UnsafeRawBufferPointer(start: pointer, count: Int(v.command_len)),
+                    encoding: .utf8
+                )
+            }
+
+            MainActor.assumeIsolated {
+                (NSApplication.shared.delegate as? AppDelegate)?.terminalContext.commandStarted(
+                    surfaceView: surfaceView,
+                    semanticID: v.semantic_id,
+                    command: command
+                )
             }
         }
 

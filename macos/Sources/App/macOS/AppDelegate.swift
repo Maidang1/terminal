@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import UserNotifications
 import OSLog
@@ -98,6 +99,100 @@ class AppDelegate: NSObject,
     /// The ghostty global state. Only one per process.
     let ghostty: Ghostty.App
 
+    /// Immutable, on-demand snapshots for local Terminal Context consumers.
+    @MainActor lazy var terminalContextPreferences = TerminalContext.Preferences()
+
+    /// Active broker socket exposed to newly created local panes.
+    @MainActor private(set) var terminalContextDiscoverySocketPath: String?
+
+    @MainActor
+    func setTerminalContextDiscoverySocketPath(_ path: String?) {
+        terminalContextDiscoverySocketPath = TerminalContext.Discovery.validatedSocketPath(path)
+    }
+
+    @MainActor lazy var terminalContext = TerminalContextStore(
+        preferences: terminalContextPreferences
+    )
+    @MainActor private lazy var terminalContextActionPresenter =
+        TerminalContextActionRequestPresenter.appShared
+    @MainActor private lazy var terminalContextActionExecutor =
+        TerminalContextGhosttyActionExecutor(store: terminalContext, ghostty: ghostty)
+    @MainActor private lazy var terminalContextActionCoordinator:
+        TerminalContext.ActionRequestCoordinator = {
+            let coordinator = TerminalContext.ActionRequestCoordinator(
+                presenter: terminalContextActionPresenter,
+                executor: terminalContextActionExecutor,
+                beginExecutionLease: { [weak self] requestID, completion in
+                    guard let self else {
+                        completion(nil)
+                        return false
+                    }
+                    return self.terminalContextBroker.beginActionExecution(
+                        requestID: requestID
+                    ) { result in
+                        completion(try? result.get())
+                    }
+                }
+            )
+            coordinator.onResolution = { [weak self] resolution in
+                self?.completeTerminalContextAction(resolution)
+            }
+            coordinator.onPresentation = { [weak self] _ in
+                self?.terminalContextInspector.presentActionRequest()
+            }
+            return coordinator
+        }()
+    @MainActor private var terminalContextActionSessionIDs: Set<
+        TerminalContext.AgentSessionID
+    > = []
+    @MainActor private var terminalContextActionSessionObservation: AnyCancellable?
+    @MainActor lazy var terminalContextBroker: TerminalContextXPCBrokerCoordinator = {
+        let coordinator = TerminalContextXPCBrokerCoordinator(
+            store: terminalContext,
+            promptHandler: self
+        ) { [weak self] socketURL in
+            self?.setTerminalContextDiscoverySocketPath(socketURL?.path)
+        }
+        terminalContext.onEnabledStateChanged = { [weak coordinator] enabled in
+            if enabled {
+                _ = coordinator?.enable()
+            } else {
+                _ = coordinator?.disable()
+            }
+        }
+        terminalContext.onBrokerConfigurationChanged = { [weak coordinator] in
+            _ = coordinator?.refreshConfiguration()
+        }
+        return coordinator
+    }()
+    @MainActor private lazy var terminalContextInspectorModel: TerminalContextInspectorModel = {
+        let model = TerminalContextInspectorModel(
+            store: terminalContext,
+            preferences: terminalContextPreferences,
+            broker: terminalContextBroker,
+            attachmentCoordinator: TerminalContextAttachmentCoordinator(
+                reader: TerminalContextAttachmentTextReader(store: terminalContext),
+                offering: TerminalContextXPCAttachmentOffering(
+                    broker: terminalContextBroker
+                )
+            )
+        )
+        terminalContextActionSessionObservation = model.$agentSessions.sink {
+            [weak self] sessions in
+            self?.synchronizeTerminalContextActionSessions(
+                Set(sessions.map(\.id))
+            )
+        }
+        return model
+    }()
+    @MainActor private lazy var terminalContextInspector = TerminalContextInspectorController(
+        model: terminalContextInspectorModel
+    )
+
+    /// Programmatic menu entry because Terminal Context is separate from
+    /// Ghostty's configuration-file preferences.
+    private var menuTerminalContext: NSMenuItem?
+
     /// The global undo manager for app-level state such as window restoration.
     lazy var undoManager = ExpiringUndoManager()
 
@@ -162,6 +257,7 @@ class AppDelegate: NSObject,
     private var menuItemsByShortcut: [MenuShortcutKey: Weak<NSMenuItem>] = [:]
 
     override init() {
+        TerminalContext.Discovery.removeInheritedProcessEnvironment()
 #if DEBUG
         ghostty = Ghostty.App(configPath: ProcessInfo.processInfo.environment["GHOSTTY_CONFIG_PATH"])
 #else
@@ -310,7 +406,16 @@ class AppDelegate: NSObject,
         }
 
         // Setup our menu
+        setupTerminalContextMenu()
         setupMenuImages()
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let broker = self.terminalContextBroker
+            if self.terminalContextPreferences.isEnabled {
+                _ = broker.enable()
+            }
+        }
 
         // Setup signal handlers
         setupSignals()
@@ -427,6 +532,11 @@ class AppDelegate: NSObject,
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            _ = terminalContextActionCoordinator.stop()
+            _ = terminalContextBroker.invalidate()
+        }
+
         // We have no notifications we want to persist after death,
         // so remove them all now. In the future we may want to be
         // more selective and only remove surface-targeted notifications.
@@ -1082,6 +1192,146 @@ class AppDelegate: NSObject,
     }
 }
 
+@MainActor
+extension AppDelegate: TerminalContextXPCPromptHandling {
+    func authorizationRequested(
+        agentSessionID: TerminalContext.AgentSessionID,
+        originPaneID: TerminalContext.PaneID
+    ) {
+        terminalContextInspector.presentAuthorization(
+            agentSessionID: agentSessionID,
+            originPaneID: originPaneID
+        )
+    }
+
+    func shareRequested(
+        agentSessionID: TerminalContext.AgentSessionID,
+        requestID: TerminalContext.ShareRequestID,
+        paneID: TerminalContext.PaneID
+    ) {
+        terminalContextInspector.presentShare(
+            agentSessionID: agentSessionID,
+            requestID: requestID,
+            paneID: paneID
+        )
+    }
+
+    func revealRequested(
+        agentSessionID: TerminalContext.AgentSessionID,
+        requestID: TerminalContext.ActionRequestID,
+        paneID: TerminalContext.PaneID,
+        expiresAt: Date
+    ) {
+        receiveTerminalContextAction(
+            .reveal(paneID: paneID),
+            agentSessionID: agentSessionID,
+            requestID: requestID,
+            expiresAt: expiresAt
+        )
+    }
+
+    func createRequested(
+        agentSessionID: TerminalContext.AgentSessionID,
+        requestID: TerminalContext.ActionRequestID,
+        sourcePaneID: TerminalContext.PaneID,
+        placement: TerminalContext.SurfacePlacement,
+        expiresAt: Date
+    ) {
+        receiveTerminalContextAction(
+            .create(sourcePaneID: sourcePaneID, placement: placement),
+            agentSessionID: agentSessionID,
+            requestID: requestID,
+            expiresAt: expiresAt
+        )
+    }
+
+    func actionCancelled(requestID: TerminalContext.ActionRequestID) {
+        _ = terminalContextActionCoordinator.cancel(requestID)
+    }
+
+    func sessionEnded(agentSessionID: TerminalContext.AgentSessionID) {
+        terminalContextInspector.sessionEnded(agentSessionID)
+    }
+
+    private func synchronizeTerminalContextActionSessions(
+        _ sessionIDs: Set<TerminalContext.AgentSessionID>
+    ) {
+        for sessionID in terminalContextActionSessionIDs.subtracting(sessionIDs) {
+            _ = terminalContextActionCoordinator.endSession(sessionID)
+        }
+        for sessionID in sessionIDs.subtracting(terminalContextActionSessionIDs) {
+            terminalContextActionCoordinator.beginSession(sessionID)
+        }
+        terminalContextActionSessionIDs = sessionIDs
+    }
+
+    private func receiveTerminalContextAction(
+        _ kind: TerminalContext.ActionRequestKind,
+        agentSessionID: TerminalContext.AgentSessionID,
+        requestID: TerminalContext.ActionRequestID,
+        expiresAt: Date
+    ) {
+        guard terminalContextActionSessionIDs.contains(agentSessionID) else {
+            completeTerminalContextAction(.init(
+                requestID: requestID,
+                status: .failed,
+                paneID: nil
+            ))
+            return
+        }
+
+        do {
+            let admission = try terminalContextActionCoordinator.request(
+                kind,
+                for: agentSessionID,
+                id: requestID,
+                expiresAt: expiresAt
+            )
+            switch admission {
+            case .pending(let admittedRequestID, _):
+                if admittedRequestID != requestID {
+                    completeTerminalContextAction(.init(
+                        requestID: requestID,
+                        status: .failed,
+                        paneID: nil
+                    ))
+                }
+            case .denied:
+                completeTerminalContextAction(.init(
+                    requestID: requestID,
+                    status: .denied,
+                    paneID: nil
+                ))
+            }
+        } catch {
+            Self.logger.error(
+                "Terminal Context action admission failed: \(error.localizedDescription)"
+            )
+            completeTerminalContextAction(.init(
+                requestID: requestID,
+                status: .failed,
+                paneID: nil
+            ))
+        }
+    }
+
+    private func completeTerminalContextAction(
+        _ resolution: TerminalContext.ActionRequestResolution
+    ) {
+        _ = terminalContextBroker.resolveAction(
+            requestID: resolution.requestID,
+            status: resolution.status,
+            createdPaneID: resolution.paneID
+        ) { result in
+            if case .failure(let failure) = result {
+                Self.logger.error(
+                    "Terminal Context action resolution failed: \(failure.message)"
+                )
+            }
+        }
+    }
+}
+
 // MARK: Menu
 
 extension AppDelegate {
@@ -1097,6 +1347,31 @@ extension AppDelegate {
         dockMenu.removeAllItems()
         dockMenu.addItem(newWindow)
         dockMenu.addItem(newTab)
+    }
+
+    private func setupTerminalContextMenu() {
+        guard menuTerminalContext == nil,
+              let appMenu = NSApp.mainMenu?.items.first?.submenu else { return }
+
+        let item = NSMenuItem(
+            title: "Context Inspector…",
+            action: #selector(showTerminalContextInspector(_:)),
+            keyEquivalent: ""
+        )
+        item.target = self
+
+        if let preferencesIndex = appMenu.items.firstIndex(where: {
+            $0.action == #selector(openConfig(_:))
+        }) {
+            appMenu.insertItem(item, at: preferencesIndex + 1)
+        } else {
+            appMenu.addItem(item)
+        }
+        menuTerminalContext = item
+    }
+
+    @MainActor @objc func showTerminalContextInspector(_ sender: Any?) {
+        terminalContextInspector.show()
     }
 
     /// Setup all the images for our menu items.
@@ -1123,6 +1398,7 @@ extension AppDelegate {
         self.menuQuickTerminal?.setImageIfDesired(systemSymbolName: "apple.terminal")
         self.menuChangeTabTitle?.setImageIfDesired(systemSymbolName: "pencil.line")
         self.menuTerminalInspector?.setImageIfDesired(systemSymbolName: "scope")
+        self.menuTerminalContext?.setImageIfDesired(systemSymbolName: "shield.lefthalf.filled")
         self.menuReadonly?.setImageIfDesired(systemSymbolName: "eye.fill")
         self.menuSetAsDefaultTerminal?.setImageIfDesired(systemSymbolName: "star.fill")
         self.menuToggleFullScreen?.setImageIfDesired(systemSymbolName: "square.arrowtriangle.4.outward")
@@ -1361,6 +1637,10 @@ extension AppDelegate {
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(showTerminalContextInspector(_:)):
+            item.state = terminalContextPreferences.isEnabled ? .on : .off
+            return true
+
         case #selector(setAsDefaultTerminal(_:)):
             return NSWorkspace.shared.defaultTerminal != Bundle.main.bundleURL
 

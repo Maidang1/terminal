@@ -177,6 +177,12 @@ pub const StreamHandler = struct {
         comptime action: Stream.Action.Tag,
         value: Stream.Action.Value(action),
     ) !void {
+        // Semantic command revisions are counters only. They let consumers
+        // poll cheaply without copying terminal content on the ingestion path.
+        defer if (action != .semantic_prompt) {
+            self.terminal.semanticCommandChanged();
+        };
+
         // The branch hints here are based on real world data
         // which indicates that the most common actions are:
         //
@@ -1070,9 +1076,20 @@ pub const StreamHandler = struct {
         self: *StreamHandler,
         cmd: Stream.Action.SemanticPrompt,
     ) !void {
+        // Update terminal semantics before capturing boundary pins.
+        try self.terminal.semanticPrompt(cmd);
+
         switch (cmd.action) {
             .end_input_start_output => {
-                self.surfaceMessageWriter(.start_command);
+                const info = try self.terminal.semanticCommandStart();
+                const command = if (info != null)
+                    try self.semanticCommandLine(cmd)
+                else
+                    null;
+                self.surfaceMessageWriter(.{ .start_command = .{
+                    .semantic_id = if (info) |value| value.id else null,
+                    .command = command,
+                } });
             },
 
             .end_command => {
@@ -1084,7 +1101,14 @@ pub const StreamHandler = struct {
                     break :code std.math.cast(u8, raw) orelse 1;
                 };
 
-                self.surfaceMessageWriter(.{ .stop_command = code });
+                const info = self.terminal.semanticCommandFinish() catch |err| info: {
+                    log.warn("failed to freeze semantic command boundaries err={}", .{err});
+                    break :info null;
+                };
+                self.surfaceMessageWriter(.{ .stop_command = .{
+                    .exit_code = code,
+                    .semantic_id = if (info) |value| value.id else null,
+                } });
             },
 
             // Handled by Terminal, no special handling by us
@@ -1096,10 +1120,25 @@ pub const StreamHandler = struct {
             .prompt_start,
             => {},
         }
+    }
 
-        // We do this last so failures are still processed correctly
-        // above.
-        try self.terminal.semanticPrompt(cmd);
+    fn semanticCommandLine(
+        self: *StreamHandler,
+        cmd: Stream.Action.SemanticPrompt,
+    ) !?apprt.surface.Message.WriteReq {
+        if (cmd.readOption(.cmdline) == null and
+            cmd.readOption(.cmdline_url) == null)
+        {
+            return null;
+        }
+
+        var writer: std.Io.Writer.Allocating = .init(self.alloc);
+        defer writer.deinit();
+        cmd.writeCommandLine(&writer.writer) catch |err| {
+            log.warn("failed to decode semantic command line err={}", .{err});
+            return null;
+        };
+        return try apprt.surface.Message.WriteReq.init(self.alloc, writer.written());
     }
 
     fn reportPwd(self: *StreamHandler, url: []const u8) !void {

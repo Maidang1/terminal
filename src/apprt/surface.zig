@@ -91,13 +91,20 @@ pub const Message = union(enum) {
     /// Report the progress of an action using a GUI element
     progress_report: terminal.osc.Command.ProgressReport,
 
-    /// A command has started in the shell, start a timer.
-    start_command,
+    /// A command has started in the shell. The semantic ID and command line
+    /// are present only when optional semantic tracking is enabled.
+    start_command: struct {
+        semantic_id: ?u64 = null,
+        command: ?WriteReq = null,
+    },
 
     /// A command has finished in the shell, stop the timer and send out
     /// notifications as appropriate. The optional u8 is the exit code
     /// of the command.
-    stop_command: ?u8,
+    stop_command: struct {
+        exit_code: ?u8,
+        semantic_id: ?u64 = null,
+    },
 
     /// The scrollbar state changed for the surface.
     scrollbar: terminal.Scrollbar,

@@ -58,6 +58,10 @@ size: renderer.Size,
 /// The mailbox implementation to use.
 mailbox: termio.Mailbox,
 
+/// Direct child process ID for read-only cross-thread inspection. Zero means
+/// the backend does not expose a live local process.
+child_process_id: std.atomic.Value(u32) = .init(0),
+
 /// The stream parser. This parses the stream of escape codes and so on
 /// from the child process and calls callbacks in the stream handler.
 terminal_stream: StreamHandler.Stream,
@@ -362,7 +366,7 @@ pub fn threadEnter(
 
     // Setup our backend
     try self.backend.threadEnter(self.alloc, self, data);
-    errdefer self.backend.threadExit(data);
+    errdefer self.threadExit(data);
 
     // If we have inputs, then queue them all up.
     for (inputs orelse &.{}) |input| switch (input) {
@@ -388,6 +392,7 @@ pub fn threadEnter(
 }
 
 pub fn threadExit(self: *Termio, data: *ThreadData) void {
+    self.child_process_id.store(0, .release);
     self.backend.threadExit(data);
 }
 

@@ -940,6 +940,11 @@ pub fn needsConfirmQuit(self: *Surface) bool {
     };
 }
 
+/// Returns the direct local child process ID, or zero when it is unavailable.
+pub fn childProcessId(self: *const Surface) u32 {
+    return self.io.child_process_id.load(.acquire);
+}
+
 /// Called from the app thread to handle mailbox messages to our specific
 /// surface.
 pub fn handleMessage(self: *Surface, msg: Message) !void {
@@ -1110,8 +1115,22 @@ pub fn handleMessage(self: *Surface, msg: Message) !void {
             try self.selectionScrollTick();
         },
 
-        .start_command => {
+        .start_command => |v| {
+            defer if (v.command) |command| command.deinit();
             self.command_timer = try .now();
+
+            if (v.semantic_id) |semantic_id| {
+                _ = self.rt_app.performAction(
+                    .{ .surface = self },
+                    .command_started,
+                    .{
+                        .semantic_id = semantic_id,
+                        .command = if (v.command) |command| command.slice() else null,
+                    },
+                ) catch |err| {
+                    log.warn("apprt failed to notify command start={}", .{err});
+                };
+            }
         },
 
         .stop_command => |v| timer: {
@@ -1126,8 +1145,9 @@ pub fn handleMessage(self: *Surface, msg: Message) !void {
                 .{ .surface = self },
                 .command_finished,
                 .{
-                    .exit_code = v,
+                    .exit_code = v.exit_code,
                     .duration = duration,
+                    .semantic_id = v.semantic_id,
                 },
             ) catch |err| {
                 log.warn("apprt failed to notify command finish={}", .{err});

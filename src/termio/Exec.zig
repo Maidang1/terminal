@@ -100,6 +100,8 @@ pub fn threadEnter(
         posix.exit(1);
     };
     errdefer self.subprocess.stop();
+    io.child_process_id.store(self.childProcessId(), .release);
+    errdefer io.child_process_id.store(0, .release);
 
     // Watcher to detect subprocess exit
     var process: ?xev.Process = if (self.subprocess.process) |v| switch (v) {
@@ -224,6 +226,14 @@ pub fn threadExit(self: *Exec, td: *termio.Termio.ThreadData) void {
     }
 
     exec.read_thread.join();
+}
+
+fn childProcessId(self: *const Exec) u32 {
+    const process = self.subprocess.process orelse return 0;
+    return switch (process) {
+        .fork_exec => |cmd| if (cmd.pid) |pid| @intCast(pid) else 0,
+        .flatpak => 0,
+    };
 }
 
 pub fn focusGained(

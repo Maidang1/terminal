@@ -1,6 +1,6 @@
 # Terminal Context Protocol v1
 
-Status: Draft
+Status: Draft, local-only profile
 
 This document makes the accepted V1 boundaries concrete. Normative requirements
 use MUST, MUST NOT, SHOULD, and MAY. Numeric defaults marked **Proposed** may be
@@ -12,7 +12,7 @@ boundaries.
 ```text
 Codex CLI
   | MCP over stdio
-Signed Swift MCP Adapter
+Local Swift MCP Adapter (ad-hoc signed)
   | JSON-RPC 2.0, JSONL, per-instance Unix domain socket
 XPC Context Broker
   | typed NSXPCInterface
@@ -29,6 +29,12 @@ Ghostty-based macOS App
 - Peers MUST ignore unknown response fields and reject unknown methods with a
   structured error.
 
+This local-only profile intentionally excludes Apple Development identity,
+Team ID verification, notarization, and signed distribution. The broker MUST
+still reject peers outside the current App bundle, peers from another UID,
+invalid Origin Pane ancestry, and executables whose code hash does not match
+the current local build. These checks do not claim distribution-grade identity.
+
 ## Discovery And Connection
 
 New panes receive discovery metadata only:
@@ -42,7 +48,8 @@ No secret or reusable bearer token may be present in the environment. On
 connection, the broker:
 
 1. Reads peer process credentials.
-2. Verifies that the executable is the adapter bundled and signed with the App.
+2. Verifies that the executable is the adapter inside the current App bundle
+   and that its code hash matches the current local build.
 3. Validates the claimed Origin Pane against the connecting process ancestry.
 4. Presents a non-modal connection request for the new Agent Session.
 5. Issues a capability bound to the live connection.
@@ -113,9 +120,16 @@ The metadata allowlist is:
 }
 ```
 
-`last_exit_status` may be null. Process arguments, environment variables, PIDs,
-command text, and output MUST NOT appear in metadata. Private panes return only
-their ID, topology position, and `sharing: private`.
+`title`, `cwd`, `foreground_executable`, and `last_exit_status` may be null when
+the corresponding semantic source is unavailable. `command_state` MUST be
+`unknown` rather than inferred from prompt or output text. Process arguments,
+environment variables, PIDs, command text, and output MUST NOT appear in
+metadata. Private panes return only their ID, topology position, and
+`sharing: private`.
+
+Entering Private Context invalidates retained Command Summaries for that pane.
+No Command Blocks are accumulated while the pane remains private, so leaving
+Private Context cannot reveal commands completed during the private interval.
 
 ### Command Summary
 
@@ -136,6 +150,9 @@ their ID, topology position, and `sharing: private`.
 
 Command Summaries require content authorization. A completed Command Block is
 immutable. A running command may advance `content_revision`.
+`command` and `cwd` MUST be null when supported shell-integration semantics do
+not establish them; implementations MUST NOT infer either field from prompt or
+output text.
 
 ### Command Content
 
@@ -217,8 +234,31 @@ Input:
 ```
 
 Waits for the App Instance Revision to advance and returns the new Revision plus
-a bounded change summary. It MUST NOT create a permanent subscription.
-**Proposed**: default timeout 30 seconds, hard timeout 60 seconds.
+a bounded change summary:
+
+```json
+{
+  "revision": 43,
+  "changed": true,
+  "timed_out": false,
+  "changes": {
+    "topology_changed": false,
+    "command_pane_ids": ["uuid"],
+    "content_pane_ids": [],
+    "metadata_pane_ids": [],
+    "privacy_pane_ids": [],
+    "truncated_before": false,
+    "truncated_pane_ids": false
+  }
+}
+```
+
+It MUST NOT create a permanent subscription. The default timeout is 30 seconds
+and the hard timeout is 60 seconds. A timeout is a successful response with
+`changed: false` and `timed_out: true`. Change summaries include at most 100
+unique Pane IDs. `truncated_before` means the requested Revision predates the
+retained change journal; `truncated_pane_ids` means additional changed panes
+were omitted. Either flag requires the client to refresh relevant snapshots.
 
 ### `list_attachments`
 
@@ -234,8 +274,10 @@ Input:
 ```
 
 Creates a non-modal Reveal Request. It may highlight a target but MUST NOT
-change keyboard focus. The response reports `pending`, `accepted`, `denied`, or
-`expired`.
+change keyboard focus. The response reports `pending`, `accepted`, `denied`,
+`expired`, or `failed`. A `pending` response is not a final result: it may mean
+the request still awaits approval or that the bounded caller wait ended after
+execution was granted while the App is still completing the mutation.
 
 ### `create_surface`
 
@@ -250,8 +292,16 @@ Input:
 
 Creates a Surface Request. It MUST require confirmation every time, MUST clone
 only the source pane's current working directory, and MUST NOT accept a command
-or arbitrary path. The response reports `pending`, `accepted`, `denied`, or
-`expired`.
+or arbitrary path. The response reports `pending`, `accepted`, `denied`,
+`expired`, or `failed`. A `pane_id` is present only with `accepted`.
+
+For both action methods, the broker owns expiration and may produce `expired`
+only before granting execution. The execution grant is the linearization point:
+after it is issued, deadline, disconnect, session cleanup, and privacy cleanup
+MUST NOT claim that the mutation did not happen. The App may then complete only
+with `accepted`, `denied`, or `failed`, and the broker MUST record at most one
+final result. A caller that reaches its bounded wait first receives `pending`;
+that timeout MUST NOT cancel or overwrite the in-flight final completion.
 
 ## Forbidden Capabilities
 
@@ -284,6 +334,8 @@ All errors have a stable machine code, human-readable message, and retry hint.
 | `surface_not_found` | Surface ID is stale or invalid | After discovery |
 | `command_expired` | Command content left live scrollback | No |
 | `self_observation_denied` | Agent requested its active TUI block | No |
+| `invalid_revision` | Requested Revision is ahead of the App | After discovery |
+| `invalid_timeout` | Requested timeout exceeds the hard limit | No |
 | `request_denied` | User denied an action or grant | No |
 | `rate_limited` | Session exceeded request policy | With backoff |
 | `overloaded` | Broker cannot accept more work safely | With backoff |

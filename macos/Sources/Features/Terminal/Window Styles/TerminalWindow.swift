@@ -24,6 +24,9 @@ class TerminalWindow: NSWindow {
     /// Update notification UI in titlebar
     private let updateAccessory = NSTitlebarAccessoryViewController()
 
+    /// Lightweight Terminal Context status and Inspector entry point.
+    private let terminalContextAccessory = NSTitlebarAccessoryViewController()
+
     /// Visual indicator that mirrors the selected tab color.
     private lazy var tabColorIndicator: NSHostingView<TabColorIndicatorView> = {
         let view = NSHostingView(rootView: TabColorIndicatorView(tabColor: tabColor))
@@ -153,6 +156,18 @@ class TerminalWindow: NSWindow {
                 addTitlebarAccessoryViewController(updateAccessory)
                 updateAccessory.view.translatesAutoresizingMaskIntoConstraints = false
             }
+
+            terminalContextAccessory.layoutAttribute = .right
+            terminalContextAccessory.view = NonDraggableHostingView(
+                rootView: TerminalContextStatusAccessoryView(
+                    preferences: appDelegate.terminalContextPreferences,
+                    action: { [weak appDelegate] in
+                        appDelegate?.showTerminalContextInspector(nil)
+                    }
+                )
+            )
+            addTitlebarAccessoryViewController(terminalContextAccessory)
+            terminalContextAccessory.view.translatesAutoresizingMaskIntoConstraints = false
         }
 
         // Setup the accessory view for tabs that shows our keyboard shortcuts,

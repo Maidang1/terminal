@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "terminal-context": {
+      "command": "./bin/terminal-context-mcp-adapter",
+      "args": [],
+      "cwd": "."
+    }
+  }
+}

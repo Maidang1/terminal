@@ -35,6 +35,18 @@
 # builtins with `builtin` to avoid accidentally invoking user-defined functions.
 # We avoid `function` reserved word as an additional defensive measure.
 
+_ghostty_urlencode_cmdline() {
+    builtin emulate -L zsh -o no_warn_create_global -o no_aliases
+    REPLY=$1
+    REPLY=${REPLY//\%/\%25}
+    REPLY=${REPLY//\;/\%3B}
+    REPLY=${REPLY//$'\a'/\%07}
+    REPLY=${REPLY//$'\x18'/\%18}
+    REPLY=${REPLY//$'\x1a'/\%1A}
+    REPLY=${REPLY//$'\e'/\%1B}
+    REPLY=${REPLY//$'\x9c'/\%9C}
+}
+
 # Note that updating options with `builtin emulate -L zsh` affects the global options
 # if it's called outside of a function. So nearly all code has to be in functions.
 _entrypoint() {
@@ -229,7 +241,11 @@ _ghostty_deferred_init() {
         # its preexec hook before us, we'll incorrectly mark its output as
         # belonging to the command (as if the user typed it into zle) rather
         # than command output.
-        builtin print -nu $_ghostty_fd '\e]133;C\a'
+        # Report the exact zsh preexec command through the OSC 133 semantic
+        # option. Escape option separators and OSC terminators without changing
+        # the command text that the terminal parser reconstructs.
+        _ghostty_urlencode_cmdline "$1"
+        builtin print -rnu $_ghostty_fd -- $'\e]133;C;cmdline_url='"$REPLY"$'\a'
         (( _ghostty_state = 1 ))
     }
 

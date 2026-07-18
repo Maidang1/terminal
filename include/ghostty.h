@@ -388,6 +388,35 @@ typedef struct {
 } ghostty_text_s;
 
 typedef enum {
+  GHOSTTY_SEMANTIC_COMMAND_RUNNING,
+  GHOSTTY_SEMANTIC_COMMAND_COMPLETED,
+} ghostty_semantic_command_state_e;
+
+typedef enum {
+  GHOSTTY_SEMANTIC_COMMAND_OK,
+  GHOSTTY_SEMANTIC_COMMAND_NOT_FOUND,
+  GHOSTTY_SEMANTIC_COMMAND_EXPIRED,
+  GHOSTTY_SEMANTIC_COMMAND_INVALID_LIMIT,
+  GHOSTTY_SEMANTIC_COMMAND_UNAVAILABLE,
+} ghostty_semantic_command_status_e;
+
+typedef struct {
+  uint64_t semantic_id;
+  ghostty_semantic_command_state_e state;
+  uint64_t revision;
+  bool available;
+} ghostty_semantic_command_info_s;
+
+typedef struct {
+  uint64_t semantic_id;
+  ghostty_semantic_command_state_e state;
+  uint64_t revision;
+  const char* text;
+  uintptr_t text_len;
+  bool truncated_before;
+} ghostty_semantic_command_output_s;
+
+typedef enum {
   GHOSTTY_POINT_ACTIVE,
   GHOSTTY_POINT_VIEWPORT,
   GHOSTTY_POINT_SCREEN,
@@ -830,7 +859,16 @@ typedef struct {
   int16_t exit_code;
   // number of nanoseconds that command was running for
   uint64_t duration;
+  // zero if semantic tracking was disabled or the boundary was unavailable
+  uint64_t semantic_id;
 } ghostty_action_command_finished_s;
+
+// apprt.action.CommandStarted.C
+typedef struct {
+  uint64_t semantic_id;
+  const char* command;
+  uintptr_t command_len;
+} ghostty_action_command_started_s;
 
 // apprt.action.StartSearch.C
 typedef struct {
@@ -921,6 +959,7 @@ typedef enum {
   GHOSTTY_ACTION_SEARCH_SELECTED,
   GHOSTTY_ACTION_READONLY,
   GHOSTTY_ACTION_COPY_TITLE_TO_CLIPBOARD,
+  GHOSTTY_ACTION_COMMAND_STARTED,
 } ghostty_action_tag_e;
 
 typedef union {
@@ -962,6 +1001,7 @@ typedef union {
   ghostty_action_search_total_s search_total;
   ghostty_action_search_selected_s search_selected;
   ghostty_action_readonly_e readonly;
+  ghostty_action_command_started_s command_started;
 } ghostty_action_u;
 
 typedef struct {
@@ -1080,6 +1120,7 @@ ghostty_surface_config_s ghostty_surface_inherited_config(ghostty_surface_t, gho
 void ghostty_surface_update_config(ghostty_surface_t, ghostty_config_t);
 bool ghostty_surface_needs_confirm_quit(ghostty_surface_t);
 bool ghostty_surface_process_exited(ghostty_surface_t);
+uint32_t ghostty_surface_child_process_id(ghostty_surface_t);
 void ghostty_surface_refresh(ghostty_surface_t);
 void ghostty_surface_draw(ghostty_surface_t);
 void ghostty_surface_set_content_scale(ghostty_surface_t, double, double);
@@ -1131,6 +1172,18 @@ bool ghostty_surface_read_text(ghostty_surface_t,
                                ghostty_selection_s,
                                ghostty_text_s*);
 void ghostty_surface_free_text(ghostty_surface_t, ghostty_text_s*);
+void ghostty_surface_set_semantic_command_tracking(ghostty_surface_t, bool);
+ghostty_semantic_command_status_e ghostty_surface_semantic_command_info(
+    ghostty_surface_t,
+    uint64_t,
+    ghostty_semantic_command_info_s*);
+ghostty_semantic_command_status_e ghostty_surface_read_semantic_command(
+    ghostty_surface_t,
+    uint64_t,
+    uintptr_t,
+    ghostty_semantic_command_output_s*);
+void ghostty_surface_free_semantic_command_output(
+    ghostty_semantic_command_output_s*);
 
 #ifdef __APPLE__
 void ghostty_surface_set_display_id(ghostty_surface_t, uint32_t);

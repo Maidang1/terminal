@@ -182,6 +182,14 @@ extension Ghostty {
             return ghostty_surface_process_exited(surface)
         }
 
+        /// Direct child PID for local process-ancestry checks. This is not
+        /// terminal metadata and is never returned by Terminal Context.
+        var childProcessID: pid_t? {
+            guard let surface = self.surface, !processExited else { return nil }
+            let value = ghostty_surface_child_process_id(surface)
+            return value == 0 ? nil : pid_t(value)
+        }
+
         // Returns the inspector instance for this surface, or nil if the
         // surface has been closed or no inspector is active.
         var inspector: Ghostty.Inspector? {
@@ -246,6 +254,26 @@ extension Ghostty {
         // The cached contents of the screen.
         private(set) var cachedScreenContents: CachedValue<String>
         private(set) var cachedVisibleContents: CachedValue<String>
+
+        struct SemanticCommandInfo {
+            let state: TerminalContext.CommandState
+            let revision: TerminalContext.Revision
+            let available: Bool
+        }
+
+        struct SemanticCommandOutput {
+            let state: TerminalContext.CommandState
+            let revision: TerminalContext.Revision
+            let text: String
+            let truncatedBefore: Bool
+        }
+
+        enum SemanticCommandError: Swift.Error {
+            case notFound
+            case expired
+            case invalidLimit
+            case unavailable
+        }
 
         /// Event monitor (see individual events for why)
         private var eventMonitor: Any?
@@ -390,7 +418,14 @@ extension Ghostty {
             ) { [weak self] event in self?.localEventHandler(event) }
 
             // Setup our surface. This will also initialize all the terminal IO.
-            let surface_cfg = baseConfig ?? SurfaceConfiguration()
+            var surface_cfg = baseConfig ?? SurfaceConfiguration()
+            let appDelegate = NSApplication.shared.delegate as? AppDelegate
+            surface_cfg.environmentVariables = TerminalContext.Discovery.environment(
+                from: surface_cfg.environmentVariables,
+                isEnabled: appDelegate?.terminalContextPreferences.isEnabled ?? false,
+                socketPath: appDelegate?.terminalContextDiscoverySocketPath,
+                paneID: id
+            )
             let surface = surface_cfg.withCValue(view: self) { surface_cfg_c in
                 ghostty_surface_new(app, &surface_cfg_c)
             }
@@ -399,6 +434,12 @@ extension Ghostty {
                 return
             }
             self.surfaceModel = Ghostty.Surface(cSurface: surface)
+            if let appDelegate {
+                ghostty_surface_set_semantic_command_tracking(
+                    surface,
+                    appDelegate.terminalContextPreferences.isEnabled
+                )
+            }
 
             // Setup our tracking area so we get mouse moved events
             updateTrackingAreas()
@@ -409,6 +450,87 @@ extension Ghostty {
 
         required init?(coder: NSCoder) {
             fatalError("init(coder:) is not supported for this view")
+        }
+
+        func setSemanticCommandTrackingEnabled(_ enabled: Bool) {
+            guard let surface else { return }
+            ghostty_surface_set_semantic_command_tracking(surface, enabled)
+        }
+
+        func semanticCommandInfo(_ semanticID: UInt64) throws -> SemanticCommandInfo {
+            guard let surface else { throw SemanticCommandError.notFound }
+            var value = ghostty_semantic_command_info_s()
+            let status = ghostty_surface_semantic_command_info(surface, semanticID, &value)
+            guard status == GHOSTTY_SEMANTIC_COMMAND_OK else {
+                throw semanticCommandError(status)
+            }
+            return SemanticCommandInfo(
+                state: commandState(value.state),
+                revision: TerminalContext.Revision(rawValue: value.revision),
+                available: value.available
+            )
+        }
+
+        func readSemanticCommand(
+            _ semanticID: UInt64,
+            maxBytes: Int
+        ) throws -> SemanticCommandOutput {
+            guard let surface else { throw SemanticCommandError.notFound }
+            guard maxBytes > 0 else { throw SemanticCommandError.invalidLimit }
+
+            var value = ghostty_semantic_command_output_s()
+            let status = ghostty_surface_read_semantic_command(
+                surface,
+                semanticID,
+                UInt(maxBytes),
+                &value
+            )
+            guard status == GHOSTTY_SEMANTIC_COMMAND_OK else {
+                throw semanticCommandError(status)
+            }
+            defer { ghostty_surface_free_semantic_command_output(&value) }
+
+            guard let pointer = value.text,
+                  let text = String(
+                    bytes: UnsafeRawBufferPointer(start: pointer, count: Int(value.text_len)),
+                    encoding: .utf8
+                  ) else {
+                throw SemanticCommandError.unavailable
+            }
+            return SemanticCommandOutput(
+                state: commandState(value.state),
+                revision: TerminalContext.Revision(rawValue: value.revision),
+                text: text,
+                truncatedBefore: value.truncated_before
+            )
+        }
+
+        private func semanticCommandError(
+            _ status: ghostty_semantic_command_status_e
+        ) -> SemanticCommandError {
+            switch status {
+            case GHOSTTY_SEMANTIC_COMMAND_NOT_FOUND:
+                return .notFound
+            case GHOSTTY_SEMANTIC_COMMAND_EXPIRED:
+                return .expired
+            case GHOSTTY_SEMANTIC_COMMAND_INVALID_LIMIT:
+                return .invalidLimit
+            default:
+                return .unavailable
+            }
+        }
+
+        private func commandState(
+            _ state: ghostty_semantic_command_state_e
+        ) -> TerminalContext.CommandState {
+            switch state {
+            case GHOSTTY_SEMANTIC_COMMAND_RUNNING:
+                return .running
+            case GHOSTTY_SEMANTIC_COMMAND_COMPLETED:
+                return .completed
+            default:
+                return .running
+            }
         }
 
         deinit {

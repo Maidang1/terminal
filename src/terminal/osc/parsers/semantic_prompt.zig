@@ -687,6 +687,24 @@ test "OSC 133: end_input_start_output with cmdline_url 8" {
     try testing.expectError(error.DecodeError, cmd.semantic_prompt.writeCommandLine(&w.writer));
 }
 
+test "OSC 133: cmdline_url decodes zsh integration escapes" {
+    const testing = std.testing;
+
+    var w: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer w.deinit();
+
+    var p: Parser = .init(null);
+    const input = "133;C;cmdline_url=print %25%3B%07%18%1A%1B%9C";
+    for (input) |ch| p.next(ch);
+
+    const cmd = p.end(null).?.*;
+    try testing.expect(cmd == .semantic_prompt);
+    try testing.expect(cmd.semantic_prompt.action == .end_input_start_output);
+
+    try cmd.semantic_prompt.writeCommandLine(&w.writer);
+    try testing.expectEqualStrings("print %;\x07\x18\x1A\x1B\x9C", w.written());
+}
+
 test "OSC 133: fresh_line" {
     const testing = std.testing;
 

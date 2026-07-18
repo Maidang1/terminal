@@ -7,6 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BC0000010000000000000001 /* TerminalContextXPCInterface.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000002 /* TerminalContextXPCInterface.swift */; };
+		BC0000010000000000000002 /* TerminalContextBrokerService.xpc in Embed Terminal Context XPC Service */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000001 /* TerminalContextBrokerService.xpc */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		BC0000010000000000000003 /* terminal-context-protocol-client in Embed Terminal Context Helpers */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000003 /* terminal-context-protocol-client */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		BC0000010000000000000004 /* TerminalContextTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000004 /* TerminalContextTopology.swift */; };
+		BC0000010000000000000005 /* TerminalContextChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000005 /* TerminalContextChanges.swift */; };
+		BC0000010000000000000006 /* TerminalContextCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000006 /* TerminalContextCommands.swift */; };
+		BC0000010000000000000007 /* TerminalContextContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000007 /* TerminalContextContent.swift */; };
+		BC0000010000000000000008 /* TerminalContextMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000008 /* TerminalContextMetadata.swift */; };
+		BC0000010000000000000009 /* TerminalContextBrokerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000009 /* TerminalContextBrokerProtocol.swift */; };
+		BC000001000000000000000A /* TerminalContextLocalPeer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000A /* TerminalContextLocalPeer.swift */; };
+		BC000001000000000000000B /* TerminalContextUnixSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000B /* TerminalContextUnixSocket.swift */; };
+		BC000001000000000000000C /* TerminalContextBrokerTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000C /* TerminalContextBrokerTransport.swift */; };
+		BC000001000000000000000D /* TerminalContextBroker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000D /* TerminalContextBroker.swift */; };
+		BC000001000000000000000E /* TerminalContextBrokerCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000E /* TerminalContextBrokerCore.swift */; };
+		BC000001000000000000000F /* TerminalContextAttachments.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC000004000000000000000F /* TerminalContextAttachments.swift */; };
+		BC0000010000000000000010 /* TerminalContextActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0000040000000000000010 /* TerminalContextActions.swift */; };
 		29C15B1D2CDC3B2900520DD4 /* bat in Resources */ = {isa = PBXBuildFile; fileRef = 29C15B1C2CDC3B2000520DD4 /* bat */; };
 		55154BE02B33911F001622DC /* ghostty in Resources */ = {isa = PBXBuildFile; fileRef = 55154BDF2B33911F001622DC /* ghostty */; };
 		552964E62B34A9B400030505 /* vim in Resources */ = {isa = PBXBuildFile; fileRef = 552964E52B34A9B400030505 /* vim */; };
@@ -31,6 +47,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		BC0000020000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A5B30529299BEAAA0047F10C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BC0000080000000000000001;
+			remoteInfo = TerminalContextBrokerService;
+		};
+		BC0000020000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A5B30529299BEAAA0047F10C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BC0000080000000000000002;
+			remoteInfo = TerminalContextProtocolClient;
+		};
 		810ACCA52E9D3302004F8F92 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A5B30529299BEAAA0047F10C /* Project object */;
@@ -55,6 +85,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		BC0000030000000000000001 /* Embed Terminal Context XPC Service */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/XPCServices;
+			dstSubfolderSpec = 1;
+			files = (
+				BC0000010000000000000002 /* TerminalContextBrokerService.xpc in Embed Terminal Context XPC Service */,
+			);
+			name = "Embed Terminal Context XPC Service";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC0000030000000000000002 /* Embed Terminal Context Helpers */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				BC0000010000000000000003 /* terminal-context-protocol-client in Embed Terminal Context Helpers */,
+			);
+			name = "Embed Terminal Context Helpers";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		819324572F24E74E00A9ED8F /* Copy DockTilePlugin */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -69,6 +121,22 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BC0000040000000000000001 /* TerminalContextBrokerService.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = TerminalContextBrokerService.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC0000040000000000000002 /* TerminalContextXPCInterface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextXPCInterface.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000003 /* terminal-context-protocol-client */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "terminal-context-protocol-client"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC0000040000000000000004 /* TerminalContextTopology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextTopology.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000005 /* TerminalContextChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextChanges.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000006 /* TerminalContextCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextCommands.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000007 /* TerminalContextContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextContent.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000008 /* TerminalContextMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextMetadata.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000009 /* TerminalContextBrokerProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextBrokerProtocol.swift"; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000A /* TerminalContextLocalPeer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextLocalPeer.swift"; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000B /* TerminalContextUnixSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextUnixSocket.swift"; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000C /* TerminalContextBrokerTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalContextBrokerService/TerminalContextBrokerTransport.swift; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000D /* TerminalContextBroker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextBroker.swift"; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000E /* TerminalContextBrokerCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalContextBrokerService/TerminalContextBrokerCore.swift; sourceTree = SOURCE_ROOT; };
+		BC000004000000000000000F /* TerminalContextAttachments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextAttachments.swift"; sourceTree = SOURCE_ROOT; };
+		BC0000040000000000000010 /* TerminalContextActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/Features/Terminal Context/TerminalContextActions.swift"; sourceTree = SOURCE_ROOT; };
 		29C15B1C2CDC3B2000520DD4 /* bat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = bat; path = "../zig-out/share/bat"; sourceTree = "<group>"; };
 		3B39CAA42B33949B00DABEB8 /* GhosttyReleaseLocal.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GhosttyReleaseLocal.entitlements; sourceTree = "<group>"; };
 		55154BDF2B33911F001622DC /* ghostty */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ghostty; path = "../zig-out/share/ghostty"; sourceTree = "<group>"; };
@@ -96,6 +164,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BC0000050000000000000001 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BC0000080000000000000001 /* TerminalContextBrokerService */;
+		};
 		8193245D2F24E80800A9ED8F /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -267,12 +342,28 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		BC0000060000000000000001 /* TerminalContextBrokerService */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (BC0000050000000000000001 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TerminalContextBrokerService; sourceTree = "<group>"; };
+		BC0000060000000000000002 /* TerminalContextProtocolClient */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = TerminalContextProtocolClient; sourceTree = "<group>"; };
 		810ACCA02E9D3302004F8F92 /* GhosttyUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GhosttyUITests; sourceTree = "<group>"; };
 		81F82BC72E82815D001EDFA7 /* Sources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (81F82CB12E8281F9001EDFA7 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 81F82CB02E8281F5001EDFA7 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 8193245D2F24E80800A9ED8F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Sources; sourceTree = "<group>"; };
 		A54F45F42E1F047A0046BD5C /* Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Tests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		BC0000070000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC0000070000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		810ACC9C2E9D3301004F8F92 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -343,6 +434,8 @@
 				A51BFC282B30F26D00E92F16 /* GhosttyDebug.entitlements */,
 				3B39CAA42B33949B00DABEB8 /* GhosttyReleaseLocal.entitlements */,
 				81F82BC72E82815D001EDFA7 /* Sources */,
+				BC0000060000000000000001 /* TerminalContextBrokerService */,
+				BC0000060000000000000002 /* TerminalContextProtocolClient */,
 				A54F45F42E1F047A0046BD5C /* Tests */,
 				810ACCA02E9D3302004F8F92 /* GhosttyUITests */,
 				A5D495A3299BECBA00DD1313 /* Frameworks */,
@@ -359,6 +452,8 @@
 				A54F45F32E1F047A0046BD5C /* GhosttyTests.xctest */,
 				810ACC9F2E9D3301004F8F92 /* GhosttyUITests.xctest */,
 				8193244D2F24E6C000A9ED8F /* DockTilePlugin.plugin */,
+				BC0000040000000000000001 /* TerminalContextBrokerService.xpc */,
+				BC0000040000000000000003 /* terminal-context-protocol-client */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -375,6 +470,49 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		BC0000080000000000000001 /* TerminalContextBrokerService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC00000D0000000000000001 /* Build configuration list for PBXNativeTarget "TerminalContextBrokerService" */;
+			buildPhases = (
+				BC00000A0000000000000001 /* Sources */,
+				BC0000070000000000000001 /* Frameworks */,
+				BC0000090000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BC0000060000000000000001 /* TerminalContextBrokerService */,
+			);
+			name = TerminalContextBrokerService;
+			packageProductDependencies = (
+			);
+			productName = TerminalContextBrokerService;
+			productReference = BC0000040000000000000001 /* TerminalContextBrokerService.xpc */;
+			productType = "com.apple.product-type.xpc-service";
+		};
+		BC0000080000000000000002 /* TerminalContextProtocolClient */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC00000D0000000000000002 /* Build configuration list for PBXNativeTarget "TerminalContextProtocolClient" */;
+			buildPhases = (
+				BC00000A0000000000000002 /* Sources */,
+				BC0000070000000000000002 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BC0000060000000000000002 /* TerminalContextProtocolClient */,
+			);
+			name = TerminalContextProtocolClient;
+			packageProductDependencies = (
+			);
+			productName = "terminal-context-protocol-client";
+			productReference = BC0000040000000000000003 /* terminal-context-protocol-client */;
+			productType = "com.apple.product-type.tool";
+		};
 		810ACC9E2E9D3301004F8F92 /* GhosttyUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 810ACCA72E9D3302004F8F92 /* Build configuration list for PBXNativeTarget "GhosttyUITests" */;
@@ -449,11 +587,16 @@
 				A5B3052E299BEAAA0047F10C /* Frameworks */,
 				A5B3052F299BEAAA0047F10C /* Resources */,
 				819324572F24E74E00A9ED8F /* Copy DockTilePlugin */,
+				BC0000030000000000000001 /* Embed Terminal Context XPC Service */,
+				BC0000030000000000000002 /* Embed Terminal Context Helpers */,
+				BC00000F0000000000000001 /* Build Terminal Context Adapter */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				819324682F2502FB00A9ED8F /* PBXTargetDependency */,
+				BC00000B0000000000000001 /* PBXTargetDependency */,
+				BC00000B0000000000000002 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				81F82BC72E82815D001EDFA7 /* Sources */,
@@ -496,6 +639,12 @@
 				LastSwiftUpdateCheck = 2610;
 				LastUpgradeCheck = 1610;
 				TargetAttributes = {
+					BC0000080000000000000001 = {
+						CreatedOnToolsVersion = 26.2;
+					};
+					BC0000080000000000000002 = {
+						CreatedOnToolsVersion = 26.2;
+					};
 					810ACC9E2E9D3301004F8F92 = {
 						CreatedOnToolsVersion = 26.1;
 						TestTargetID = A5B30530299BEAAA0047F10C;
@@ -533,6 +682,8 @@
 			projectRoot = "";
 			targets = (
 				A5B30530299BEAAA0047F10C /* Ghostty */,
+				BC0000080000000000000001 /* TerminalContextBrokerService */,
+				BC0000080000000000000002 /* TerminalContextProtocolClient */,
 				A5D4499C2B53AE7B000F5B83 /* Ghostty-iOS */,
 				8193244C2F24E6C000A9ED8F /* DockTilePlugin */,
 				A54F45F22E1F047A0046BD5C /* GhosttyTests */,
@@ -542,6 +693,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		BC0000090000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		810ACC9D2E9D3301004F8F92 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -596,6 +754,33 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		BC00000F0000000000000001 /* Build Terminal Context Adapter */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/TerminalContextMCPAdapter/Package.swift",
+				"$(SRCROOT)/TerminalContextMCPAdapter/xcode-build-phase.sh",
+				"$(SRCROOT)/../integrations/codex/terminal-context/.codex-plugin/plugin.json",
+				"$(SRCROOT)/../integrations/codex/terminal-context/.mcp.json",
+				"$(SRCROOT)/../integrations/codex/terminal-context/skills/terminal-context/SKILL.md",
+			);
+			name = "Build Terminal Context Adapter";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/terminal-context-mcp-adapter",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/TerminalContextCodexPlugin/terminal-context/.codex-plugin/plugin.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/TerminalContextMCPAdapter/xcode-build-phase.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
 		FC501E0B2F46B410007AE49D /* Run SwiftLint */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -619,6 +804,32 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		BC00000A0000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC0000010000000000000001 /* TerminalContextXPCInterface.swift in Sources */,
+				BC0000010000000000000004 /* TerminalContextTopology.swift in Sources */,
+				BC0000010000000000000005 /* TerminalContextChanges.swift in Sources */,
+				BC0000010000000000000006 /* TerminalContextCommands.swift in Sources */,
+				BC0000010000000000000007 /* TerminalContextContent.swift in Sources */,
+				BC0000010000000000000008 /* TerminalContextMetadata.swift in Sources */,
+				BC0000010000000000000009 /* TerminalContextBrokerProtocol.swift in Sources */,
+				BC000001000000000000000A /* TerminalContextLocalPeer.swift in Sources */,
+				BC000001000000000000000B /* TerminalContextUnixSocket.swift in Sources */,
+				BC000001000000000000000D /* TerminalContextBroker.swift in Sources */,
+				BC000001000000000000000F /* TerminalContextAttachments.swift in Sources */,
+				BC0000010000000000000010 /* TerminalContextActions.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BC00000A0000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		810ACC9B2E9D3301004F8F92 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -637,6 +848,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BC000001000000000000000C /* TerminalContextBrokerTransport.swift in Sources */,
+				BC000001000000000000000E /* TerminalContextBrokerCore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -657,6 +870,16 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		BC00000B0000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BC0000080000000000000001 /* TerminalContextBrokerService */;
+			targetProxy = BC0000020000000000000001 /* PBXContainerItemProxy */;
+		};
+		BC00000B0000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BC0000080000000000000002 /* TerminalContextProtocolClient */;
+			targetProxy = BC0000020000000000000002 /* PBXContainerItemProxy */;
+		};
 		810ACCA62E9D3302004F8F92 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A5B30530299BEAAA0047F10C /* Ghostty */;
@@ -675,6 +898,118 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		BC00000C0000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TerminalContextBrokerService/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.ghostty.TerminalContextBrokerService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BC00000C0000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TerminalContextBrokerService/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.ghostty.TerminalContextBrokerService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BC00000C0000000000000003 /* ReleaseLocal */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = TerminalContextBrokerService/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.ghostty.TerminalContextBrokerService;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = ReleaseLocal;
+		};
+		BC00000C0000000000000004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_NAME = "terminal-context-protocol-client";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BC00000C0000000000000005 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_NAME = "terminal-context-protocol-client";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BC00000C0000000000000006 /* ReleaseLocal */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_NAME = "terminal-context-protocol-client";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = ReleaseLocal;
+		};
 		3B39CAA22B33946300DABEB8 /* ReleaseLocal */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -956,7 +1291,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.GhosttyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG TERMINAL_CONTEXT_BROKER_SERVICE_TESTING $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -980,6 +1315,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.GhosttyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "TERMINAL_CONTEXT_BROKER_SERVICE_TESTING $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -1003,6 +1339,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.mitchellh.GhosttyTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "TERMINAL_CONTEXT_BROKER_SERVICE_TESTING $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
@@ -1357,6 +1694,26 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		BC00000D0000000000000001 /* Build configuration list for PBXNativeTarget "TerminalContextBrokerService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC00000C0000000000000001 /* Debug */,
+				BC00000C0000000000000002 /* Release */,
+				BC00000C0000000000000003 /* ReleaseLocal */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = ReleaseLocal;
+		};
+		BC00000D0000000000000002 /* Build configuration list for PBXNativeTarget "TerminalContextProtocolClient" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC00000C0000000000000004 /* Debug */,
+				BC00000C0000000000000005 /* Release */,
+				BC00000C0000000000000006 /* ReleaseLocal */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = ReleaseLocal;
+		};
 		810ACCA72E9D3302004F8F92 /* Build configuration list for PBXNativeTarget "GhosttyUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
