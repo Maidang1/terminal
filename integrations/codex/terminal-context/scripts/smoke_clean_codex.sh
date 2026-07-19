@@ -93,7 +93,20 @@ if [ -e "$ADAPTER_ENTRY" ] || [ -L "$ADAPTER_ENTRY" ]; then
     echo "bundled plugin source unexpectedly contains an adapter: $ADAPTER_ENTRY" >&2
     exit 65
 fi
-/usr/bin/ditto --noqtn "$ADAPTER_SOURCE" "$ADAPTER_ENTRY"
+"$PYTHON" - "$ADAPTER_ENTRY" "$ADAPTER_SOURCE" <<'PY'
+import os
+import shlex
+import sys
+from pathlib import Path
+
+launcher = Path(sys.argv[1])
+adapter = Path(sys.argv[2]).resolve(strict=True)
+launcher.write_text(
+    f'#!/bin/sh\nexec {shlex.quote(str(adapter))} "$@"\n',
+    encoding="utf-8",
+)
+os.chmod(launcher, 0o700)
+PY
 
 "$PYTHON" - "$MARKETPLACE_MANIFEST" <<'PY'
 import json
@@ -145,9 +158,9 @@ run_json 07-plugins-installed.json plugin list --json
 run_json 08-mcp-list.json mcp list --json
 
 "$PYTHON" - "$WORK_ROOT" "$MARKETPLACE_ROOT" "$PLUGIN_ROOT" "$ADAPTER_SOURCE" <<'PY'
-import filecmp
 import json
 import os
+import shlex
 import sys
 from pathlib import Path
 
@@ -227,9 +240,10 @@ if installed_adapter.is_symlink():
     adapter_details += f", target={os.readlink(installed_adapter)}"
 require(installed_adapter.is_file(), f"installed adapter entry is a file ({adapter_details})")
 require(os.access(installed_adapter, os.X_OK), "installed adapter is executable")
+expected_launcher = f'#!/bin/sh\nexec {shlex.quote(str(adapter.resolve()))} "$@"\n'
 require(
-    filecmp.cmp(installed_adapter, adapter, shallow=False),
-    "installed adapter matches the supplied app helper",
+    installed_adapter.read_text(encoding="utf-8") == expected_launcher,
+    "installed adapter launcher execs the supplied app helper",
 )
 
 installed = load("07-plugins-installed.json").get("installed")

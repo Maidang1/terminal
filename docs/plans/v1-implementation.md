@@ -1,7 +1,8 @@
 # V1 Implementation Plan
 
 Status: Milestones 0 through 4 complete for local-only development; Milestone 5
-release and ten-working-day dogfood gate pending. V1 release is not complete.
+automated release verification complete, with the stable-upgrade rehearsal and
+ten-working-day dogfood gate pending. V1 release is not complete.
 
 Scope update (2026-07-18): persistent Apple Development identities, Team ID
 validation, notarization, and signed distribution are skipped by explicit user

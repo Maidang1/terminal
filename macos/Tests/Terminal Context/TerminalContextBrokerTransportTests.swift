@@ -411,6 +411,17 @@ struct TerminalContextBrokerTransportTests {
         }
     }
 
+    @Test func runtimeUsesAppInstanceDiscoverySocket() throws {
+        let fixture = try makeFixture(handler: RecordingBrokerServiceHandler())
+        defer { try? fixture.runtime.stopAll(ownerID: fixture.ownerID) }
+
+        #expect(
+            fixture.socketURL == TerminalContext.Discovery.socketURL(
+                appInstanceID: fixture.appInstanceID
+            )
+        )
+    }
+
     private func makeFixture(
         handler: any TerminalContextBrokerServiceRequestHandling,
         shellProcessIdentity: TerminalContext.LocalProcessIdentity? = nil,

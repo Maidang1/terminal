@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import filecmp
 import json
 import os
 import re
+import shlex
 import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -123,13 +123,13 @@ def validate_installed_adapter(
     try:
         entry_mode = adapter_entry.lstat().st_mode
     except OSError as error:
-        errors.append(f"installed adapter copy is unavailable: {error}")
+        errors.append(f"installed adapter launcher is unavailable: {error}")
         return
     if adapter_entry.is_symlink() or not stat.S_ISREG(entry_mode):
-        errors.append("installed adapter entry must be a regular executable copy")
+        errors.append("installed adapter entry must be a regular executable launcher")
         return
     if not os.access(adapter_entry, os.X_OK):
-        errors.append("installed adapter copy must be executable")
+        errors.append("installed adapter launcher must be executable")
         return
     try:
         source = adapter_source.expanduser().resolve(strict=True)
@@ -152,8 +152,14 @@ def validate_installed_adapter(
     if not source.is_file() or not os.access(source, os.X_OK):
         errors.append("current App adapter source must be an executable file")
         return
-    if not filecmp.cmp(adapter_entry, source, shallow=False):
-        errors.append("installed adapter copy must match the current App helper")
+    expected = f"#!/bin/sh\nexec {shlex.quote(str(source))} \"$@\"\n"
+    try:
+        actual = adapter_entry.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        errors.append(f"installed adapter launcher is invalid: {error}")
+        return
+    if actual != expected:
+        errors.append("installed adapter launcher must exec the current App helper")
 
 
 def validate_skill(plugin_root: Path, errors: list[str]) -> None:

@@ -36,7 +36,7 @@ final class TerminalContextStore {
     private typealias SemanticCommandIndex =
         TerminalContext.SemanticCommandIndex<ObjectIdentifier>
 
-    private var topology = TopologyModel()
+    private var topology: TopologyModel
     private var commands = TerminalContext.CommandTimeline()
     private var metadata = TerminalContext.PaneMetadataModel()
     private var privacy = TerminalContext.PrivacyModel()
@@ -52,8 +52,12 @@ final class TerminalContextStore {
     var onPrivacyStateChanged: ((TerminalContext.PaneID, Bool) -> Void)?
     var onBrokerConfigurationChanged: (() -> Void)?
 
-    init(preferences: TerminalContext.Preferences) {
+    init(
+        preferences: TerminalContext.Preferences,
+        appInstanceID: TerminalContext.AppInstanceID = TerminalContext.AppInstanceID()
+    ) {
         self.preferences = preferences
+        self.topology = TopologyModel(appInstanceID: appInstanceID)
     }
 
     convenience init() {
@@ -329,9 +333,7 @@ final class TerminalContextStore {
         for paneID: TerminalContext.PaneID
     ) -> TerminalContext.LocalProcessIdentity? {
         guard let processID = childProcessID(for: paneID) else { return nil }
-        return try? TerminalContext.LocalProcessIdentity.current(
-            processID: processID
-        )
+        return TerminalContext.LocalProcessIdentity.paneShellRoot(processID: processID)
     }
 
     @discardableResult

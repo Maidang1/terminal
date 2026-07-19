@@ -1,6 +1,6 @@
 {
   "name": "terminal-context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read explicitly shared context from local terminal panes without changing Codex development behavior.",
   "author": {
     "name": "Terminal Context contributors"

@@ -102,17 +102,17 @@ class AppDelegate: NSObject,
     /// Immutable, on-demand snapshots for local Terminal Context consumers.
     @MainActor lazy var terminalContextPreferences = TerminalContext.Preferences()
 
-    /// Active broker socket exposed to newly created local panes.
-    @MainActor private(set) var terminalContextDiscoverySocketPath: String?
-
-    @MainActor
-    func setTerminalContextDiscoverySocketPath(_ path: String?) {
-        terminalContextDiscoverySocketPath = TerminalContext.Discovery.validatedSocketPath(path)
-    }
-
     @MainActor lazy var terminalContext = TerminalContextStore(
-        preferences: terminalContextPreferences
+        preferences: terminalContextPreferences,
+        appInstanceID: TerminalContext.Discovery.processAppInstanceID
     )
+    /// Stable per-launch socket path exposed before the asynchronous broker starts.
+    @MainActor var terminalContextDiscoverySocketPath: String? {
+        guard terminalContextPreferences.isEnabled else { return nil }
+        return TerminalContext.Discovery.socketURL(
+            appInstanceID: terminalContext.appInstanceID
+        ).path
+    }
     @MainActor private lazy var terminalContextActionPresenter =
         TerminalContextActionRequestPresenter.appShared
     @MainActor private lazy var terminalContextActionExecutor =
@@ -150,9 +150,7 @@ class AppDelegate: NSObject,
         let coordinator = TerminalContextXPCBrokerCoordinator(
             store: terminalContext,
             promptHandler: self
-        ) { [weak self] socketURL in
-            self?.setTerminalContextDiscoverySocketPath(socketURL?.path)
-        }
+        ) { _ in }
         terminalContext.onEnabledStateChanged = { [weak coordinator] enabled in
             if enabled {
                 _ = coordinator?.enable()

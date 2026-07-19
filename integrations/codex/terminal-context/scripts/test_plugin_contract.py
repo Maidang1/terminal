@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import shutil
 import tempfile
 import unittest
@@ -53,7 +54,7 @@ class PluginContractTests(unittest.TestCase):
             self.assertTrue(any("only command, args, and cwd" in error for error in errors))
             self.assertTrue(any("takes no static arguments" in error for error in errors))
 
-    def test_installed_package_accepts_app_helper_copy(self) -> None:
+    def test_installed_package_accepts_app_helper_launcher(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             temporary_root = Path(temporary)
             root = self.copy_source(temporary_root / "plugin")
@@ -67,7 +68,12 @@ class PluginContractTests(unittest.TestCase):
             adapter.parent.mkdir(parents=True)
             adapter.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             adapter.chmod(0o755)
-            shutil.copy2(adapter, root / "bin" / "terminal-context-mcp-adapter")
+            launcher = root / "bin" / "terminal-context-mcp-adapter"
+            launcher.write_text(
+                f'#!/bin/sh\nexec {shlex.quote(str(adapter.resolve()))} "$@"\n',
+                encoding="utf-8",
+            )
+            launcher.chmod(0o700)
             self.assertEqual(
                 validate_plugin(root, installed=True, adapter_source=adapter),
                 [],
@@ -89,7 +95,7 @@ class PluginContractTests(unittest.TestCase):
             adapter.chmod(0o755)
             (root / "bin" / "terminal-context-mcp-adapter").symlink_to(adapter)
             errors = validate_plugin(root, installed=True, adapter_source=adapter)
-            self.assertTrue(any("regular executable copy" in error for error in errors))
+            self.assertTrue(any("regular executable launcher" in error for error in errors))
 
     def test_installed_package_rejects_changed_copy(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -109,7 +115,7 @@ class PluginContractTests(unittest.TestCase):
             installed.write_text("#!/bin/sh\necho changed\n", encoding="utf-8")
             installed.chmod(0o755)
             errors = validate_plugin(root, installed=True, adapter_source=adapter)
-            self.assertTrue(any("match the current App helper" in error for error in errors))
+            self.assertTrue(any("exec the current App helper" in error for error in errors))
 
     def test_installed_package_requires_current_app_adapter(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

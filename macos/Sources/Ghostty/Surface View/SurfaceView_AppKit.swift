@@ -420,10 +420,18 @@ extension Ghostty {
             // Setup our surface. This will also initialize all the terminal IO.
             var surface_cfg = baseConfig ?? SurfaceConfiguration()
             let appDelegate = NSApplication.shared.delegate as? AppDelegate
+            let terminalContextEnabled = appDelegate?.terminalContextPreferences.isEnabled
+                ?? TerminalContext.Preferences.persistedEnabledValue()
+            let terminalContextSocketPath = appDelegate?.terminalContextDiscoverySocketPath
+                ?? (terminalContextEnabled
+                    ? TerminalContext.Discovery.socketURL(
+                        appInstanceID: TerminalContext.Discovery.processAppInstanceID
+                    ).path
+                    : nil)
             surface_cfg.environmentVariables = TerminalContext.Discovery.environment(
                 from: surface_cfg.environmentVariables,
-                isEnabled: appDelegate?.terminalContextPreferences.isEnabled ?? false,
-                socketPath: appDelegate?.terminalContextDiscoverySocketPath,
+                isEnabled: terminalContextEnabled,
+                socketPath: terminalContextSocketPath,
                 paneID: id
             )
             let surface = surface_cfg.withCValue(view: self) { surface_cfg_c in

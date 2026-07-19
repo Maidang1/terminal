@@ -16,7 +16,21 @@ extension TerminalContext {
 
         init(defaults: UserDefaults = .ghostty) {
             self.defaults = defaults
-            self.isEnabled = defaults.bool(forKey: Key.enabled)
+            self.isEnabled = Self.persistedEnabledValue(defaults: defaults)
+        }
+
+        static func persistedEnabledValue(
+            defaults: UserDefaults = .ghostty,
+            arguments: [String] = ProcessInfo.processInfo.arguments
+        ) -> Bool {
+            var argumentOverride: Bool?
+            for index in arguments.indices where arguments[index] == "-\(Key.enabled)" {
+                let valueIndex = arguments.index(after: index)
+                guard arguments.indices.contains(valueIndex) else { continue }
+                argumentOverride = (arguments[valueIndex] as NSString).boolValue
+            }
+            if let argumentOverride { return argumentOverride }
+            return defaults.bool(forKey: Key.enabled)
         }
 
         @discardableResult

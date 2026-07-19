@@ -2,21 +2,45 @@ import Darwin
 import Foundation
 
 extension TerminalContext {
+    enum BrokerSocket {
+        static let filename = "context.sock"
+
+        static func url(
+            appInstanceID: AppInstanceID,
+            baseDirectoryURL: URL = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        ) -> URL {
+            baseDirectoryURL
+                .appendingPathComponent(
+                    "gty.ctx.\(appInstanceID.description)",
+                    isDirectory: true
+                )
+                .appendingPathComponent(filename)
+        }
+    }
+
     struct UnixSocketServerConfiguration: Equatable, Sendable {
         let baseDirectoryURL: URL
+        let directoryURL: URL?
         let backlog: Int32
         let maximumActiveConnections: Int
 
         init(
             baseDirectoryURL: URL = URL(fileURLWithPath: "/tmp", isDirectory: true),
+            directoryURL: URL? = nil,
             backlog: Int32 = 8,
             maximumActiveConnections: Int = 8
         ) {
             precondition(baseDirectoryURL.isFileURL)
+            precondition(directoryURL?.isFileURL != false)
+            precondition(
+                directoryURL?.standardizedFileURL.deletingLastPathComponent() ==
+                    baseDirectoryURL.standardizedFileURL || directoryURL == nil
+            )
             precondition(backlog > 0)
             precondition(maximumActiveConnections > 0)
 
             self.baseDirectoryURL = baseDirectoryURL
+            self.directoryURL = directoryURL?.standardizedFileURL
             self.backlog = backlog
             self.maximumActiveConnections = maximumActiveConnections
         }
@@ -101,8 +125,6 @@ extension TerminalContext {
             var activeConnections: [UUID: UnixSocketConnection] = [:]
         }
 
-        private static let socketFilename = "context.sock"
-
         private let configuration: UnixSocketServerConfiguration
         private let acceptHandler: AcceptHandler
         private let lock = NSLock()
@@ -154,9 +176,10 @@ extension TerminalContext {
             }
 
             let directoryURL = try Self.createPrivateDirectory(
-                in: configuration.baseDirectoryURL
+                in: configuration.baseDirectoryURL,
+                at: configuration.directoryURL
             )
-            let socketURL = directoryURL.appendingPathComponent(Self.socketFilename)
+            let socketURL = directoryURL.appendingPathComponent(BrokerSocket.filename)
             let pathBytes = Array(socketURL.path.utf8CString)
             let maximumPathBytes = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
 
@@ -338,7 +361,26 @@ extension TerminalContext {
             }
         }
 
-        private static func createPrivateDirectory(in baseDirectoryURL: URL) throws -> URL {
+        private static func createPrivateDirectory(
+            in baseDirectoryURL: URL,
+            at requestedDirectoryURL: URL?
+        ) throws -> URL {
+            if let requestedDirectoryURL {
+                let path = requestedDirectoryURL.path
+                guard Darwin.mkdir(path, S_IRWXU) == 0 else {
+                    throw UnixSocketServerError.systemCall(operation: "mkdir", code: errno)
+                }
+                guard Darwin.chmod(path, S_IRWXU) == 0 else {
+                    let code = errno
+                    _ = Darwin.rmdir(path)
+                    throw UnixSocketServerError.systemCall(
+                        operation: "chmod directory",
+                        code: code
+                    )
+                }
+                return requestedDirectoryURL
+            }
+
             let templateURL = baseDirectoryURL.appendingPathComponent(
                 "gty.ctx.\(getpid()).XXXXXX",
                 isDirectory: true

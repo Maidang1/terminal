@@ -67,6 +67,25 @@ struct TerminalContextUnixSocketTests {
         #expect(handlerCalls.value == 1)
     }
 
+    @Test func startsAtRequestedPrivateDirectory() throws {
+        let baseDirectoryURL = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        let directoryURL = baseDirectoryURL.appendingPathComponent(
+            "gty.ctx.test.\(UUID().uuidString)",
+            isDirectory: true
+        )
+        let configuration = TerminalContext.UnixSocketServerConfiguration(
+            baseDirectoryURL: baseDirectoryURL,
+            directoryURL: directoryURL
+        )
+        let server = TerminalContext.UnixSocketServer(configuration: configuration) { _ in }
+        defer { server.stop() }
+
+        let socketURL = try server.start()
+
+        #expect(socketURL == directoryURL.appendingPathComponent("context.sock"))
+        #expect(permissions(at: directoryURL.path) == 0o700)
+    }
+
     @Test func stopClosesConnectionsAndRemovesPrivateDirectory() throws {
         let accepted = DispatchSemaphore(value: 0)
         let handlerExited = DispatchSemaphore(value: 0)

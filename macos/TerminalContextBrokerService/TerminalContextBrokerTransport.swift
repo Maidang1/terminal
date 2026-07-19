@@ -900,6 +900,10 @@ final class TerminalContextBrokerServiceRuntime: @unchecked Sendable {
             let server = TerminalContext.UnixSocketServer(
                 configuration: TerminalContext.UnixSocketServerConfiguration(
                     baseDirectoryURL: baseDirectoryURL,
+                    directoryURL: TerminalContext.BrokerSocket.url(
+                        appInstanceID: session.configuration.appInstanceID,
+                        baseDirectoryURL: baseDirectoryURL
+                    ).deletingLastPathComponent(),
                     backlog: transportConfiguration.backlog,
                     maximumActiveConnections: transportConfiguration.maximumActiveConnections
                 )

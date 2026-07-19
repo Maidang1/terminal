@@ -1088,7 +1088,7 @@ final class TerminalContextCodexIntegration {
         }
 
         if requireInstalledAdapter {
-            issues.append(contentsOf: validateInstalledAdapterCopy(at: pluginRoot))
+            issues.append(contentsOf: validateInstalledAdapterLauncher(at: pluginRoot))
         }
         return PackageCheck(issues: sortedIssues(issues), version: version)
     }
@@ -1173,7 +1173,7 @@ final class TerminalContextCodexIntegration {
         return issues
     }
 
-    private func validateInstalledAdapterCopy(
+    private func validateInstalledAdapterLauncher(
         at pluginRoot: URL
     ) -> [TerminalContextCodexIntegrationIssue] {
         let copy = pluginRoot
@@ -1183,7 +1183,7 @@ final class TerminalContextCodexIntegration {
             return [
                 issue(
                     .adapterInvalid,
-                    "adapter copy must not be a symbolic link: \(copy.path)"
+                    "adapter launcher must not be a symbolic link: \(copy.path)"
                 ),
             ]
         }
@@ -1194,7 +1194,7 @@ final class TerminalContextCodexIntegration {
             return [
                 issue(
                     .adapterInvalid,
-                    "adapter copy must be a regular executable: \(copy.path)"
+                    "adapter launcher must be a regular executable: \(copy.path)"
                 ),
             ]
         }
@@ -1204,15 +1204,23 @@ final class TerminalContextCodexIntegration {
         } catch {
             return [issue(.adapterUnavailable, String(describing: error))]
         }
-        guard fileManager.contentsEqual(atPath: copy.path, andPath: expected.path) else {
+        guard (try? Data(contentsOf: copy)) == adapterLauncherData(for: expected) else {
             return [
                 issue(
                     .adapterContentMismatch,
-                    "adapter copy \(copy.path) does not match \(expected.path)"
+                    "adapter launcher \(copy.path) does not exec \(expected.path)"
                 ),
             ]
         }
         return []
+    }
+
+    private func adapterLauncherData(for adapterURL: URL) -> Data {
+        let quotedPath = "'" + adapterURL.path.replacingOccurrences(
+            of: "'",
+            with: "'\"'\"'"
+        ) + "'"
+        return Data("#!/bin/sh\nexec \(quotedPath) \"$@\"\n".utf8)
     }
 
     private func makeStagedMarketplace(
@@ -1254,13 +1262,22 @@ final class TerminalContextCodexIntegration {
             try fileManager.copyItem(at: source, to: stagedPlugin)
             let bin = stagedPlugin.appendingPathComponent("bin", isDirectory: true)
             try fileManager.createDirectory(at: bin, withIntermediateDirectories: true)
-            let adapterCopy = bin.appendingPathComponent(Self.adapterExecutableName)
-            guard isDescendant(adapterCopy, of: stagedPlugin),
-                  adapterCopy.deletingLastPathComponent().path == bin.path,
+            let adapterLauncher = bin.appendingPathComponent(Self.adapterExecutableName)
+            guard isDescendant(adapterLauncher, of: stagedPlugin),
+                  adapterLauncher.deletingLastPathComponent().path == bin.path,
                   !isSymbolicLink(bin) else {
-                throw TerminalContextCodexIntegrationError.invalidManagedPath(adapterCopy.path)
+                throw TerminalContextCodexIntegrationError.invalidManagedPath(
+                    adapterLauncher.path
+                )
             }
-            try fileManager.copyItem(at: adapter, to: adapterCopy)
+            try adapterLauncherData(for: adapter).write(
+                to: adapterLauncher,
+                options: .atomic
+            )
+            try fileManager.setAttributes(
+                [.posixPermissions: 0o700],
+                ofItemAtPath: adapterLauncher.path
+            )
             let marketplaceManifestURL = staged.appendingPathComponent(
                 Self.marketplaceManifestRelativePath
             )

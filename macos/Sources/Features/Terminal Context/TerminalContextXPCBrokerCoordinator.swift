@@ -2,6 +2,7 @@
 
 import Combine
 import Foundation
+import OSLog
 
 struct TerminalContextXPCBrokerClientFailure: Error, Equatable, Sendable {
     let message: String
@@ -512,13 +513,18 @@ final class TerminalContextXPCBrokerStoreConfigurationBuilder:
 
 @MainActor
 final class TerminalContextXPCBrokerCoordinator: ObservableObject {
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.mitchellh.ghostty",
+        category: "terminal-context-broker"
+    )
+
     struct RetryPolicy: Equatable, Sendable {
         let maximumConfigurationAttempts: Int
         let retryDelayNanoseconds: UInt64
         let refreshCoalescingNanoseconds: UInt64
 
         static let `default` = RetryPolicy(
-            maximumConfigurationAttempts: 3,
+            maximumConfigurationAttempts: 20,
             retryDelayNanoseconds: 250_000_000,
             refreshCoalescingNanoseconds: 100_000_000
         )
@@ -1067,6 +1073,7 @@ final class TerminalContextXPCBrokerCoordinator: ObservableObject {
         case .failure(let error):
             fail(Failure(kind: .start, message: error.message))
         case .success(let socketURL):
+            Self.logger.info("Broker started")
             self.socketURL = socketURL
             state = .running(socketURL: socketURL)
             onSocketChanged(socketURL)
@@ -1158,6 +1165,9 @@ final class TerminalContextXPCBrokerCoordinator: ObservableObject {
     ) {
         guard isCurrent(generation) else { return }
         let buildError = error as? TerminalContextXPCBrokerConfigurationBuildError
+        Self.logger.debug(
+            "Broker config unavailable attempt=\(attempt) refresh=\(isRefresh)"
+        )
         if buildError?.isRetryable == true,
            attempt < retryPolicy.maximumConfigurationAttempts {
             let operation: ScheduledOperation = isRefresh
@@ -1212,6 +1222,10 @@ final class TerminalContextXPCBrokerCoordinator: ObservableObject {
     }
 
     private func fail(_ failure: Failure) {
+        Self.logger.error(
+            "Broker failed kind=\(String(describing: failure.kind), privacy: .public)"
+        )
+        Self.logger.error("Broker failure: \(failure.message, privacy: .public)")
         teardown(nextState: .failed(failure))
     }
 

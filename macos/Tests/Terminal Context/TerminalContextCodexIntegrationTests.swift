@@ -176,7 +176,7 @@ struct TerminalContextCodexIntegrationTests {
         #expect(!FileManager.default.fileExists(atPath: shellMarker.path))
     }
 
-    @Test func installPublishesExecutableAdapterCopyAndRegistersCodex() throws {
+    @Test func installPublishesExecutableAdapterLauncherAndRegistersCodex() throws {
         let fixture = try Fixture()
         let health = try fixture.integration.install()
 
@@ -199,20 +199,18 @@ struct TerminalContextCodexIntegrationTests {
             )
         )
 
-        let adapterCopy = fixture.installedPluginRoot
+        let adapterLauncher = fixture.installedPluginRoot
             .appendingPathComponent("bin")
             .appendingPathComponent(TerminalContextCodexIntegration.adapterExecutableName)
-        let values = try adapterCopy.resourceValues(
+        let values = try adapterLauncher.resourceValues(
             forKeys: [.isRegularFileKey, .isSymbolicLinkKey]
         )
         #expect(values.isRegularFile == true)
         #expect(values.isSymbolicLink == false)
-        #expect(FileManager.default.isExecutableFile(atPath: adapterCopy.path))
+        #expect(FileManager.default.isExecutableFile(atPath: adapterLauncher.path))
         #expect(
-            FileManager.default.contentsEqual(
-                atPath: adapterCopy.path,
-                andPath: fixture.adapter.path
-            )
+            try String(contentsOf: adapterLauncher, encoding: .utf8) ==
+                "#!/bin/sh\nexec '\(fixture.adapter.path)' \"$@\"\n"
         )
 
         let mcp = try #require(
@@ -240,7 +238,7 @@ struct TerminalContextCodexIntegrationTests {
         )
     }
 
-    @Test func healthDetectsModifiedAdapterCopy() throws {
+    @Test func healthDetectsModifiedAdapterLauncher() throws {
         let fixture = try Fixture()
         _ = try fixture.integration.install()
         let adapterCopy = fixture.installedPluginRoot
@@ -253,7 +251,7 @@ struct TerminalContextCodexIntegrationTests {
         #expect(health.issues.contains { $0.code == .adapterContentMismatch })
     }
 
-    @Test func healthRejectsAdapterSymlinkEvenWhenItTargetsCurrentApp() throws {
+    @Test func healthRejectsAdapterLauncherSymlinkEvenWhenItTargetsCurrentApp() throws {
         let fixture = try Fixture()
         _ = try fixture.integration.install()
         let adapterCopy = fixture.installedPluginRoot
@@ -368,14 +366,14 @@ struct TerminalContextCodexIntegrationTests {
             ) == "new"
         )
         #expect(
-            FileManager.default.contentsEqual(
-                atPath: fixture.installedPluginRoot
+            try String(
+                contentsOf: fixture.installedPluginRoot
                     .appendingPathComponent("bin")
                     .appendingPathComponent(
                         TerminalContextCodexIntegration.adapterExecutableName
-                    ).path,
-                andPath: fixture.adapter.path
-            )
+                    ),
+                encoding: .utf8
+            ) == "#!/bin/sh\nexec '\(fixture.adapter.path)' \"$@\"\n"
         )
         #expect(
             fixture.runner.invocations.contains([

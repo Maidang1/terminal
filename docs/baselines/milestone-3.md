@@ -30,11 +30,11 @@ dogfood gates remain pending.
   purged on privacy transition or session end. Each item is capped at 256 KiB,
   each session at 16 pending items, and an encoded consume response at 896 KiB.
   No MCP method can pull screen contents on demand.
-- The plugin source never contains a compiled adapter. Install and upgrade copy
-  the current App bundle's helper into controlled staging as a regular
-  executable, validate it, and publish atomically. Health rejects missing,
-  changed, or symlinked adapter entries. Disable and uninstall remove only
-  integration-owned registration and files.
+- The plugin source never contains a compiled adapter. Install and upgrade create
+  a regular executable launcher that `exec`s the current App-bundled adapter;
+  the flow validates it in controlled staging and publishes atomically. Health
+  rejects missing, changed, or symlinked launcher entries. Disable and uninstall
+  remove only integration-owned registration and files.
 
 These boundaries preserve the terminal-first process split from
 [ADR 0003](../adr/0003-isolate-context-access-across-three-processes.md), the

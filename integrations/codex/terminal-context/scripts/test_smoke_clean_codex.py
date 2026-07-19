@@ -115,7 +115,7 @@ class CleanCodexSmokeTests(unittest.TestCase):
                         "pluginId": "terminal-context@terminal-context-local",
                         "name": "terminal-context",
                         "marketplaceName": "terminal-context-local",
-                        "version": "0.1.0",
+                        "version": "0.1.1",
                         "installed": installed,
                         "enabled": installed,
                         "source": {
@@ -160,7 +160,7 @@ class CleanCodexSmokeTests(unittest.TestCase):
                         / "cache"
                         / "terminal-context-local"
                         / "terminal-context"
-                        / "0.1.0"
+                        / "0.1.1"
                     )
                     shutil.copytree(
                         Path(state["marketplace"]) / "plugins" / "terminal-context",
@@ -173,7 +173,7 @@ class CleanCodexSmokeTests(unittest.TestCase):
                             "pluginId": "terminal-context@terminal-context-local",
                             "name": "terminal-context",
                             "marketplaceName": "terminal-context-local",
-                            "version": "0.1.0",
+                            "version": "0.1.1",
                             "installedPath": str(installed_path),
                             "authPolicy": "ON_INSTALL",
                         }
@@ -188,7 +188,7 @@ class CleanCodexSmokeTests(unittest.TestCase):
                             / "cache"
                             / "terminal-context-local"
                             / "terminal-context"
-                            / "0.1.0"
+                            / "0.1.1"
                         )
                         emit(
                             [

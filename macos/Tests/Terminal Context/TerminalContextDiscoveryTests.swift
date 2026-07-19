@@ -71,6 +71,52 @@ struct TerminalContextDiscoveryTests {
         #expect(TerminalContext.Discovery.validatedSocketPath(tooLong) == nil)
     }
 
+    @Test func appInstanceHasPredictableBoundedSocketPath() {
+        let appInstanceID = TerminalContext.AppInstanceID(
+            rawValue: UUID(uuidString: "00000000-0000-4000-8000-000000000402")!
+        )
+
+        let socketURL = TerminalContext.Discovery.socketURL(
+            appInstanceID: appInstanceID
+        )
+
+        #expect(socketURL.path == "/tmp/gty.ctx.00000000-0000-4000-8000-000000000402/context.sock")
+        #expect(TerminalContext.Discovery.validatedSocketPath(socketURL.path) != nil)
+    }
+
+    @Test @MainActor func startupDiscoveryAndStoreShareAppInstance() {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let preferences = TerminalContext.Preferences(defaults: defaults)
+        let store = TerminalContextStore(
+            preferences: preferences,
+            appInstanceID: TerminalContext.Discovery.processAppInstanceID
+        )
+
+        #expect(store.appInstanceID == TerminalContext.Discovery.processAppInstanceID)
+        #expect(
+            TerminalContext.Discovery.socketURL(appInstanceID: store.appInstanceID) ==
+                TerminalContext.Discovery.socketURL(
+                    appInstanceID: TerminalContext.Discovery.processAppInstanceID
+                )
+        )
+    }
+
+    @Test @MainActor func launchArgumentOverridesPersistedEnablement() {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(false, forKey: "TerminalContext.Enabled")
+
+        #expect(TerminalContext.Preferences.persistedEnabledValue(
+            defaults: defaults,
+            arguments: ["Ghostty", "-TerminalContext.Enabled", "YES"]
+        ))
+        #expect(!TerminalContext.Preferences.persistedEnabledValue(
+            defaults: defaults,
+            arguments: ["Ghostty"]
+        ))
+    }
+
     @Test func processSanitizationRemovesOnlyDiscoveryVariables() {
         var removedKeys: [String] = []
         TerminalContext.Discovery.removeInheritedProcessEnvironment {

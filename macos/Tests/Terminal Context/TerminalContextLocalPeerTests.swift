@@ -151,6 +151,134 @@ struct TerminalContextLocalPeerTests {
         }
     }
 
+    @Test func paneShellRootUsesReadableDirectProcess() {
+        let direct = TerminalContext.LocalProcessIdentity(
+            processID: 100,
+            startSeconds: 10,
+            startMicroseconds: 1
+        )
+
+        let resolved = TerminalContext.LocalProcessIdentity.paneShellRoot(
+            processID: direct.processID,
+            node: { processID in
+                #expect(processID == direct.processID)
+                return .init(identity: direct, parentProcessID: 1)
+            },
+            directChildren: { _ in
+                Issue.record("Readable processes must not enumerate children.")
+                return []
+            }
+        )
+
+        #expect(resolved == direct)
+    }
+
+    @Test func paneShellRootUsesUniqueReadableLoginChild() {
+        let loginProcessID: pid_t = 100
+        let shell = TerminalContext.LocalProcessIdentity(
+            processID: 101,
+            startSeconds: 11,
+            startMicroseconds: 2
+        )
+
+        let resolved = TerminalContext.LocalProcessIdentity.paneShellRoot(
+            processID: loginProcessID,
+            node: { processID in
+                guard processID == shell.processID else { return nil }
+                return .init(identity: shell, parentProcessID: loginProcessID)
+            },
+            directChildren: { processID in
+                #expect(processID == loginProcessID)
+                return [shell.processID]
+            }
+        )
+
+        #expect(resolved == shell)
+    }
+
+    @Test func paneShellRootRejectsAmbiguousReadableChildren() {
+        let first = TerminalContext.LocalProcessIdentity(
+            processID: 101,
+            startSeconds: 11,
+            startMicroseconds: 2
+        )
+        let second = TerminalContext.LocalProcessIdentity(
+            processID: 102,
+            startSeconds: 12,
+            startMicroseconds: 3
+        )
+
+        let resolved = TerminalContext.LocalProcessIdentity.paneShellRoot(
+            processID: 100,
+            node: { processID in
+                switch processID {
+                case first.processID:
+                    return .init(identity: first, parentProcessID: 100)
+                case second.processID:
+                    return .init(identity: second, parentProcessID: 100)
+                default: return nil
+                }
+            },
+            directChildren: { _ in [first.processID, second.processID] }
+        )
+
+        #expect(resolved == nil)
+    }
+
+    @Test func paneShellRootRejectsChildThatWasReparented() {
+        let shell = TerminalContext.LocalProcessIdentity(
+            processID: 101,
+            startSeconds: 11,
+            startMicroseconds: 2
+        )
+
+        let resolved = TerminalContext.LocalProcessIdentity.paneShellRoot(
+            processID: 100,
+            node: { processID in
+                guard processID == shell.processID else { return nil }
+                return .init(identity: shell, parentProcessID: 1)
+            },
+            directChildren: { _ in [shell.processID] }
+        )
+
+        #expect(resolved == nil)
+    }
+
+    @Test func ancestryReturnsReadablePrefixAboveSetuidWrapper() throws {
+        let adapter = TerminalContext.LocalProcessIdentity(
+            processID: 300,
+            startSeconds: 30,
+            startMicroseconds: 3
+        )
+        let shell = TerminalContext.LocalProcessIdentity(
+            processID: 200,
+            startSeconds: 20,
+            startMicroseconds: 2
+        )
+        let nodes: [pid_t: TerminalContext.LocalProcessAncestryNode] = [
+            adapter.processID: .init(identity: adapter, parentProcessID: shell.processID),
+            shell.processID: .init(identity: shell, parentProcessID: 100),
+        ]
+
+        let ancestry = try TerminalContext.LocalPeerFactCollector.assembleProcessAncestry(
+            startingAt: adapter.processID,
+            maximumDepth: 8,
+            node: { nodes[$0] }
+        )
+
+        #expect(ancestry == [adapter, shell])
+    }
+
+    @Test func ancestryRejectsUnreadableStartingProcess() {
+        #expect(throws: TerminalContext.LocalPeerFactCollectionError.ancestryUnavailable) {
+            try TerminalContext.LocalPeerFactCollector.assembleProcessAncestry(
+                startingAt: 300,
+                maximumDepth: 8,
+                node: { _ in nil }
+            )
+        }
+    }
+
     @Test func collectsFactsFromConnectedUnixSocket() throws {
         var sockets: [Int32] = [-1, -1]
         let result = socketpair(AF_UNIX, SOCK_STREAM, 0, &sockets)

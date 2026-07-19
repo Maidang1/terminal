@@ -5,6 +5,7 @@ extension TerminalContext {
     enum Discovery {
         static let socketEnvironmentKey = "TERMINAL_CONTEXT_SOCKET"
         static let paneIDEnvironmentKey = "TERMINAL_PANE_ID"
+        static let processAppInstanceID = AppInstanceID()
 
         static func removeInheritedProcessEnvironment(
             unset: (String) -> Void = { key in
@@ -45,6 +46,16 @@ extension TerminalContext {
                 return nil
             }
             return path
+        }
+
+        static func socketURL(
+            appInstanceID: AppInstanceID,
+            baseDirectoryURL: URL = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        ) -> URL {
+            BrokerSocket.url(
+                appInstanceID: appInstanceID,
+                baseDirectoryURL: baseDirectoryURL
+            )
         }
     }
 }

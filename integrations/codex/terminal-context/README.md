@@ -14,7 +14,7 @@ Codex CLI 0.144.5 supports a plugin-root-relative stdio command when `cwd` is `.
 }
 ```
 
-The application-owned install flow must stage this source package, copy the current app's `Contents/Helpers/terminal-context-mcp-adapter` to `bin/terminal-context-mcp-adapter`, validate the staged package, and only then publish or enable it. Codex CLI 0.144.5 does not preserve a marketplace symlink during `plugin add`, so the staged entry must be a regular executable copy. Upgrade atomically replaces the staged package and adapter copy. Disable and uninstall remove the Codex registration and stop the per-instance broker session; this source package performs none of those lifecycle operations.
+The application-owned install flow must stage this source package, create `bin/terminal-context-mcp-adapter` as a regular executable launcher that immediately `exec`s the current app's `Contents/Helpers/terminal-context-mcp-adapter`, validate the staged package, and only then publish or enable it. Codex CLI 0.144.5 does not preserve a marketplace symlink during `plugin add`, so the staged entry cannot be a link. Keeping the actual adapter process inside the App bundle preserves the Broker's exact-path and current-build identity checks. Upgrade atomically replaces the staged package and launcher. Disable and uninstall remove the Codex registration and stop the per-instance broker session; this source package performs none of those lifecycle operations.
 
 The adapter receives `TERMINAL_CONTEXT_SOCKET` and `TERMINAL_PANE_ID` from the originating terminal pane's inherited environment. They are deliberately not persisted in `.mcp.json`.
 
@@ -27,7 +27,7 @@ python3 scripts/validate_plugin_contract.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-After an installer has staged the adapter copy, validate it against the current app helper:
+After an installer has staged the adapter launcher, validate it against the current app helper:
 
 ```sh
 python3 scripts/validate_plugin_contract.py \
@@ -43,7 +43,7 @@ built app without reading or writing the user's Codex configuration:
 scripts/smoke_clean_codex.sh /path/to/Ghostty.app [/path/to/codex]
 ```
 
-The smoke test copies the bundled plugin and adapter into a disposable local
+The smoke test copies the bundled plugin and creates its launcher in a disposable local
 marketplace, sets an isolated `HOME` and `CODEX_HOME`, checks every JSON response
 with the Python standard library, removes the registrations, and deletes the
 temporary directory on exit. It uses no network source or credentials.

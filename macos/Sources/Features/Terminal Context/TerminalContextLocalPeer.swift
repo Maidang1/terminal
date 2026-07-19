@@ -5,11 +5,20 @@ import Security
 
 extension TerminalContext {
     struct LocalProcessIdentity: Equatable, Hashable, Sendable {
+        private static let maximumDirectChildren = 64
+
         let processID: pid_t
         let startSeconds: UInt64
         let startMicroseconds: UInt64
 
         static func current(processID: pid_t) throws -> LocalProcessIdentity {
+            guard let node = currentNode(processID: processID) else {
+                throw LocalPeerFactCollectionError.ancestryUnavailable
+            }
+            return node.identity
+        }
+
+        static func currentNode(processID: pid_t) -> LocalProcessAncestryNode? {
             var processInfo = proc_bsdinfo()
             let expectedSize = Int32(MemoryLayout<proc_bsdinfo>.size)
             guard processID > 0,
@@ -21,14 +30,62 @@ extension TerminalContext {
                     expectedSize
                   ) == expectedSize,
                   processInfo.pbi_pid == UInt32(bitPattern: processID) else {
-                throw LocalPeerFactCollectionError.ancestryUnavailable
+                return nil
             }
-            return LocalProcessIdentity(
-                processID: processID,
-                startSeconds: processInfo.pbi_start_tvsec,
-                startMicroseconds: processInfo.pbi_start_tvusec
+            return LocalProcessAncestryNode(
+                identity: LocalProcessIdentity(
+                    processID: processID,
+                    startSeconds: processInfo.pbi_start_tvsec,
+                    startMicroseconds: processInfo.pbi_start_tvusec
+                ),
+                parentProcessID: pid_t(processInfo.pbi_ppid)
             )
         }
+
+        /// Resolves the stable user process below Ghostty's macOS login(1)
+        /// wrapper. The wrapper is setuid root, so its birth identity cannot be
+        /// inspected by the user process even though its child shell can be.
+        static func paneShellRoot(processID: pid_t) -> LocalProcessIdentity? {
+            paneShellRoot(
+                processID: processID,
+                node: { currentNode(processID: $0) },
+                directChildren: directChildProcessIDs
+            )
+        }
+
+        static func paneShellRoot(
+            processID: pid_t,
+            node: (pid_t) -> LocalProcessAncestryNode?,
+            directChildren: (pid_t) -> [pid_t]
+        ) -> LocalProcessIdentity? {
+            if let identity = node(processID)?.identity { return identity }
+
+            let childIdentities: [LocalProcessIdentity] = directChildren(processID)
+                .compactMap { childID in
+                    guard let childNode = node(childID),
+                          childNode.parentProcessID == processID else { return nil }
+                    return childNode.identity
+                }
+            guard childIdentities.count == 1 else { return nil }
+            return childIdentities[0]
+        }
+
+        private static func directChildProcessIDs(of processID: pid_t) -> [pid_t] {
+            guard processID > 0 else { return [] }
+            var processIDs = [pid_t](repeating: 0, count: maximumDirectChildren)
+            let count = proc_listchildpids(
+                processID,
+                &processIDs,
+                Int32(processIDs.count * MemoryLayout<pid_t>.size)
+            )
+            guard count > 0, Int(count) <= processIDs.count else { return [] }
+            return processIDs.prefix(Int(count)).filter { $0 > 0 }
+        }
+    }
+
+    struct LocalProcessAncestryNode: Equatable, Sendable {
+        let identity: LocalProcessIdentity
+        let parentProcessID: pid_t
     }
 
     struct LocalPeerFacts: Equatable, Sendable {
@@ -402,39 +459,43 @@ extension TerminalContext {
         private func processAncestry(
             startingAt processID: pid_t
         ) throws -> [LocalProcessIdentity] {
+            try Self.assembleProcessAncestry(
+                startingAt: processID,
+                maximumDepth: maximumAncestryDepth,
+                node: LocalProcessIdentity.currentNode
+            )
+        }
+
+        static func assembleProcessAncestry(
+            startingAt processID: pid_t,
+            maximumDepth: Int,
+            node: (pid_t) -> LocalProcessAncestryNode?
+        ) throws -> [LocalProcessIdentity] {
+            precondition(maximumDepth > 0)
             var ancestry: [LocalProcessIdentity] = []
             var seen: Set<pid_t> = []
             var currentProcessID = processID
 
             while currentProcessID > 0 {
-                guard ancestry.count < maximumAncestryDepth else {
+                guard ancestry.count < maximumDepth else {
                     throw LocalPeerFactCollectionError.ancestryLimitExceeded
                 }
                 guard seen.insert(currentProcessID).inserted else {
                     throw LocalPeerFactCollectionError.ancestryUnavailable
                 }
 
-                var processInfo = proc_bsdinfo()
-                let expectedSize = Int32(MemoryLayout<proc_bsdinfo>.size)
-                guard proc_pidinfo(
-                    currentProcessID,
-                    PROC_PIDTBSDINFO,
-                    0,
-                    &processInfo,
-                    expectedSize
-                ) == expectedSize,
-                    processInfo.pbi_pid == UInt32(bitPattern: currentProcessID) else {
+                guard let node = node(currentProcessID) else {
+                    guard !ancestry.isEmpty else {
+                        throw LocalPeerFactCollectionError.ancestryUnavailable
+                    }
+                    return ancestry
+                }
+                guard node.identity.processID == currentProcessID else {
                     throw LocalPeerFactCollectionError.ancestryUnavailable
                 }
-                ancestry.append(
-                    LocalProcessIdentity(
-                        processID: currentProcessID,
-                        startSeconds: processInfo.pbi_start_tvsec,
-                        startMicroseconds: processInfo.pbi_start_tvusec
-                    )
-                )
-                guard processInfo.pbi_ppid > 1 else { return ancestry }
-                currentProcessID = pid_t(processInfo.pbi_ppid)
+                ancestry.append(node.identity)
+                guard node.parentProcessID > 1 else { return ancestry }
+                currentProcessID = node.parentProcessID
             }
 
             return ancestry
